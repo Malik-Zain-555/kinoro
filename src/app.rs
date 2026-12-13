@@ -556,7 +556,7 @@ impl App {
         for (p, pic) in self.pics.take() {
             self.asked.remove(&p);
             // More than fit on a screen. The visible ones load again.
-            if self.textures.len() > 250 {
+            if self.textures.len() > 120 {
                 self.textures.clear();
             }
             let image = match pic {

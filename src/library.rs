@@ -166,7 +166,7 @@ pub fn cover(song: &Path) -> Option<image::RgbaImage> {
         image::load_from_memory(front.data()).ok()
     });
     let beside = || ["cover.jpg", "folder.jpg", "cover.png", "front.jpg"].iter().find_map(|n| image::open(song.with_file_name(n)).ok());
-    Some(inside.or_else(beside)?.thumbnail(512, 512).into_rgba8())
+    Some(inside.or_else(beside)?.thumbnail(420, 420).into_rgba8())
 }
 
 /// The files to play when one of them is opened alone: the others of its kind in the same folder.
