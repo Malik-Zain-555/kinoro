@@ -237,7 +237,8 @@ impl Main {
                     return self.start_over(events);
                 }
             }
-            self.next = due.map(|d| Instant::now() + d).into_iter().chain(self.stale_at).min();
+            let script = self.script.as_ref().and_then(|t| t.due());
+            self.next = due.map(|d| Instant::now() + d).into_iter().chain(self.stale_at).chain(script).min();
             return self.grant(events);
         }
         let preview = painter.look(PREVIEW);

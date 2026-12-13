@@ -46,8 +46,11 @@ float3 fit(float3 c) {
     }
     if (wide > 0.5)
         c = max(float3(dot(c, float3(1.6605, -0.5876, -0.0728)), dot(c, float3(-0.1246, 1.1329, -0.0083)), dot(c, float3(-0.0182, -0.1006, 1.1187))), 0);
-    float top = max(max(c.r, max(c.g, c.b)), 1e-5), peak = 1000.0 / 203;
-    float less = top * 1.25 * (1 + top * 1.25 / (peak * peak)) / (1 + top * 0.9);
+    // Up to half of white nothing changes. The rest, up to 1000 nits, is bent into what is left.
+    const float k = 0.5, peak = 1000.0 / 203, a = 0.1274;
+    float top = max(max(c.r, max(c.g, c.b)), 1e-5);
+    float x = saturate((top - k) / (peak - k));
+    float less = top <= k ? top : k + (1 - k) * x * (1 + a) / (x + a);
     return pow(saturate(c * less / top), 1 / 2.2);
 }
 

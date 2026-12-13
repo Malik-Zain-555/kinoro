@@ -152,12 +152,12 @@ fn look(r: &IMFSourceReader) -> Win<Look> {
         }
         let (px, py) = pair(&MF_MT_PIXEL_ASPECT_RATIO).unwrap_or((1, 1));
         let (n, d) = pair(&MF_MT_FRAME_RATE).unwrap_or((30, 1));
-        let left = r.GetNativeMediaType(VIDEO, 0).and_then(|t| t.GetUINT32(&MF_MT_VIDEO_ROTATION)).unwrap_or(0) / 90 % 4;
+        let turns = r.GetNativeMediaType(VIDEO, 0).and_then(|t| t.GetUINT32(&MF_MT_VIDEO_ROTATION)).unwrap_or(0) / 90 % 4;
         Ok(Look {
             width,
             height,
             aspect: width as f32 * px as f32 / (height as f32 * py as f32),
-            turns: (4 - left) % 4,
+            turns,
             fps: n as f64 / d as f64,
             ten_bit: t.GetGUID(&MF_MT_SUBTYPE)? == MFVideoFormat_P010,
             full_range: number(&MF_MT_VIDEO_NOMINAL_RANGE) == MFNominalRange_0_255.0,
@@ -165,6 +165,8 @@ fn look(r: &IMFSourceReader) -> Win<Look> {
                 MFVideoTransferMatrix_BT601 => Colors::Bt601,
                 MFVideoTransferMatrix_BT2020_10 | MFVideoTransferMatrix_BT2020_12 => Colors::Bt2020,
                 MFVideoTransferMatrix_BT709 => Colors::Bt709,
+                // Some files only say which red, green and blue they mean.
+                _ if number(&MF_MT_VIDEO_PRIMARIES) == MFVideoPrimaries_BT2020.0 => Colors::Bt2020,
                 _ if height < 720 => Colors::Bt601,
                 _ => Colors::Bt709,
             },
@@ -424,5 +426,40 @@ fn floats(s: &IMFSample) -> Win<Vec<f32>> {
         let v = std::slice::from_raw_parts(p as *const f32, n as usize / 4).to_vec();
         b.Unlock()?;
         Ok(v)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::paint::{Painter, MAIN};
+    use std::process::Command;
+
+    /// A phone held upright writes a lying picture and how to turn it. What comes out has to look as ffmpeg shows it.
+    #[test]
+    fn turned_videos_stand_the_right_way_up() {
+        start();
+        let d = std::env::temp_dir().join("swoop-player-turned");
+        std::fs::create_dir_all(&d).unwrap();
+        let ffmpeg = |args: &[&str]| assert!(Command::new(ffmpeg::find().unwrap()).current_dir(&d).args(["-y", "-v", "error"]).args(args).status().unwrap().success());
+        // Red on the left, blue on the right.
+        ffmpeg(&["-f", "lavfi", "-i", "color=red:s=320x360:d=1,pad=640:360:0:0:blue", "-pix_fmt", "yuv420p", "lying.mp4"]);
+        let gpu = Gpu::new().unwrap();
+        for degrees in ["90", "180", "270"] {
+            let turned = format!("{degrees}.mp4");
+            ffmpeg(&["-display_rotation", degrees, "-i", "lying.mp4", "-c", "copy", &turned]);
+            ffmpeg(&["-i", &turned, "-frames:v", "1", "right.png"]);
+            let mut v = Video::open(&d.join(&turned), &gpu).unwrap().unwrap();
+            let f = v.next(|| false).unwrap().unwrap();
+            let mut p = Painter::without_window(&gpu).unwrap();
+            p.set_picture(MAIN, &f).unwrap();
+            let ours = p.still(MAIN, u32::MAX).unwrap().unwrap();
+            let right = image::open(d.join("right.png")).unwrap().into_rgba8();
+            assert_eq!(ours.dimensions(), right.dimensions(), "{degrees}");
+            for (x, y) in [(20, 20), (right.width() - 20, right.height() - 20)] {
+                let (a, b) = (ours.get_pixel(x, y), right.get_pixel(x, y));
+                assert!((0..3).all(|i| a[i].abs_diff(b[i]) < 30), "{degrees} at {x} {y}: {a:?}, ffmpeg {b:?}");
+            }
+        }
     }
 }

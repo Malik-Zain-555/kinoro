@@ -63,7 +63,8 @@ struct Shown {
 
 pub struct Painter {
     gpu: Gpu,
-    chain: IDXGISwapChain1,
+    /// `None` in tests.
+    chain: Option<IDXGISwapChain1>,
     target: Option<ID3D11RenderTargetView>,
     size: (u32, u32),
     vertex: ID3D11VertexShader,
@@ -157,8 +158,8 @@ fn colors(l: &Look) -> [[f32; 4]; 3] {
 
 impl Painter {
     pub fn new(gpu: &Gpu, window: HWND, size: (u32, u32)) -> Result<Painter> {
-        let d = &gpu.device;
-        unsafe {
+        let chain = unsafe {
+            let d = &gpu.device;
             let dxgi: IDXGIDevice1 = d.cast()?;
             dxgi.SetMaximumFrameLatency(1)?;
             let factory: IDXGIFactory2 = dxgi.GetAdapter()?.GetParent()?;
@@ -175,6 +176,19 @@ impl Painter {
             };
             let chain = factory.CreateSwapChainForHwnd(d, window, &desc, None, None)?;
             factory.MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER)?;
+            chain
+        };
+        Self::with(gpu, Some(chain), size)
+    }
+
+    #[cfg(test)]
+    pub fn without_window(gpu: &Gpu) -> Result<Painter> {
+        Self::with(gpu, None, (1, 1))
+    }
+
+    fn with(gpu: &Gpu, chain: Option<IDXGISwapChain1>, size: (u32, u32)) -> Result<Painter> {
+        let d = &gpu.device;
+        unsafe {
             let part = |name, format, at| D3D11_INPUT_ELEMENT_DESC {
                 SemanticName: name,
                 Format: format,
@@ -236,7 +250,7 @@ impl Painter {
         self.size = size;
         unsafe {
             self.gpu.context.OMSetRenderTargets(None, None);
-            self.chain.ResizeBuffers(0, size.0, size.1, DXGI_FORMAT_UNKNOWN, Default::default())
+            self.chain.as_ref().expect("a window").ResizeBuffers(0, size.0, size.1, DXGI_FORMAT_UNKNOWN, Default::default())
         }
     }
 
@@ -349,8 +363,9 @@ impl Painter {
     /// Draw everything and show it. Waits for the screen.
     pub fn paint(&mut self, pieces: &[ClippedPrimitive], mut images: TexturesDelta, scale: f32, shoot: bool) -> Result<Option<image::RgbaImage>> {
         self.set_images(&mut images)?;
+        let chain = self.chain.clone().expect("a window");
         if self.target.is_none() {
-            let back: ID3D11Texture2D = unsafe { self.chain.GetBuffer(0) }?;
+            let back: ID3D11Texture2D = unsafe { chain.GetBuffer(0) }?;
             self.target = Some(made(|p| unsafe { self.gpu.device.CreateRenderTargetView(&back, None, Some(p)) })?);
         }
         let target = self.target.clone().expect("just made");
@@ -358,8 +373,8 @@ impl Painter {
         for id in images.free.drain() {
             self.images.remove(&id);
         }
-        let shot = if shoot { Some(self.read_back(&unsafe { self.chain.GetBuffer(0) }?, self.size)?) } else { None };
-        unsafe { self.chain.Present(1, Default::default()) }.ok()?;
+        let shot = if shoot { Some(self.read_back(&unsafe { chain.GetBuffer(0) }?, self.size)?) } else { None };
+        unsafe { chain.Present(1, Default::default()) }.ok()?;
         Ok(shot)
     }
 
