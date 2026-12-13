@@ -532,12 +532,14 @@ impl ApplicationHandler<Told> for Main {
             self.next = Some(now);
         }
         if self.hidden.is_some_and(|h| h.elapsed() > Duration::from_secs(600)) && !self.app.player.is_playing() {
-            return events.exit();
+            events.exit();
         }
         if self.next.is_some_and(|n| n <= now) {
             self.draw(events);
         }
         events.set_control_flow(match self.next {
+            // Otherwise it would end only when something else happens.
+            _ if events.exiting() => ControlFlow::Poll,
             Some(n) => ControlFlow::WaitUntil(n),
             None if self.hidden.is_some() => ControlFlow::WaitUntil(now + Duration::from_secs(30)),
             None => ControlFlow::Wait,
