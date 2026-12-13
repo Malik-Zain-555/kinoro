@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swoop Player: videos and music</title>
+<meta name="description" content="A fast video and music player for Windows. Opens a video in half a second. Free, without ads.">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --ground: #12131c; --card: #1f2231; --raised: #2b2f43; --text: #f1f2f8; --muted: #a2a8be; --ink: #22130a; --sun: #ffc04a; --ember: #ff7d5a; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 17px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 72px; }
+  header { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 22px; }
+  header img { width: 40px; height: 40px; }
+  header nav { margin-left: auto; font-size: 16px; font-weight: 400; display: flex; gap: 20px; }
+  h1 { font-size: clamp(38px, 7vw, 68px); line-height: 1.05; letter-spacing: -.025em; margin: 72px 0 16px; max-width: 14ch; text-wrap: balance; }
+  h2 { font-size: 26px; letter-spacing: -.01em; margin: 72px 0 16px; }
+  p { max-width: 62ch; margin: 0 0 16px; }
+  .muted, .muted a { color: var(--muted); }
+  a { color: var(--sun); text-underline-offset: 3px; }
+  .get { display: inline-block; margin: 16px 0 10px; padding: 16px 30px; border-radius: 14px; background: linear-gradient(105deg, var(--sun), var(--ember)); color: var(--ink); font-size: 20px; font-weight: 600; text-decoration: none; }
+  .get:hover { filter: brightness(1.07); }
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+  .window { display: block; width: 100%; height: auto; margin-top: 48px; border-radius: 14px; border: 1px solid var(--raised); }
+  .race { margin: 0 0 16px; }
+  .race div { display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: center; margin: 10px 0; }
+  .race b { display: block; height: 34px; line-height: 34px; padding-left: 12px; border-radius: 8px; background: var(--raised); white-space: nowrap; font-weight: 600; }
+  .race .us b { background: linear-gradient(105deg, var(--sun), var(--ember)); color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .two ul { margin: 0; padding-left: 20px; }
+  .two h3 { margin: 0 0 10px; font-size: 19px; }
+  .command { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 10px; padding: 6px 6px 6px 14px; margin: 0 0 12px; }
+  code { font: 14px/1.5 Consolas, ui-monospace, monospace; }
+  .command code { flex: 1; overflow-x: auto; white-space: nowrap; padding: 6px 0; }
+  button { font: inherit; font-size: 15px; color: var(--text); background: var(--raised); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  .numbers { display: flex; flex-wrap: wrap; gap: 20px 56px; margin: 0 0 20px; }
+  .numbers div { display: flex; flex-direction: column-reverse; }
+  .numbers dt { color: var(--muted); }
+  .numbers dd { margin: 0; font-size: 40px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } .race div { grid-template-columns: 1fr; gap: 4px; } h1 { margin-top: 48px; } }
+</style>
+<main>
+  <header><img src="icon.png" alt="">Swoop Player<nav><a href="https://malik-zain-555.github.io/swoop/">Swoop</a><a href="https://github.com/Malik-Zain-555/swoop-player">GitHub</a></nav></header>
+
+  <h1>Click a video. It's already playing.</h1>
+  <p>Swoop Player plays your videos and your music on Windows. It is free and has no ads.</p>
+  <a class="get" id="get" href="https://github.com/Malik-Zain-555/swoop-player/releases/latest/download/SwoopPlayer.exe">Download for Windows</a>
+  <p class="muted" id="note">Windows 10 and 11. Open the file and press Install. <a href="#install">If Windows warns you</a></p>
+  <img class="window" src="window.png" width="1100" height="700" alt="A video in Swoop Player, with a preview picture above the time line">
+
+  <h2>From the click to the first picture</h2>
+  <div class="race">
+    <div class="us"><span>Swoop Player</span><b style="width:23.5%">0.50 s</b></div>
+    <div><span>Media Player</span><b>2.13 s</b></div>
+  </div>
+  <p class="muted">The middle of 7 starts on a laptop with an Intel i5-1235U and Windows 11, against the Media Player that comes with Windows. It also takes less memory. <a href="https://github.com/Malik-Zain-555/swoop-player#how-fast">All numbers</a></p>
+
+  <h2>What you get</h2>
+  <div class="two">
+    <div><h3>Videos</h3><ul>
+      <li>4K and HDR, decoded by your graphics chip</li>
+      <li>Preview pictures on the time line</li>
+      <li>0.25x to 4x, and voices keep their pitch</li>
+      <li>Subtitles and dubs, also the ones Swoop puts into videos</li>
+      <li>Mini player on top of your other windows</li>
+      <li>Goes on where you stopped</li>
+    </ul></div>
+    <div><h3>Music</h3><ul>
+      <li>Your songs by artist, album and playlist</li>
+      <li>No gap between songs that belong together</li>
+      <li>Equalizer, and one volume for quiet and loud songs</li>
+      <li>Lyrics that move with the song</li>
+      <li>Media keys and a sleep timer</li>
+      <li>Plays on when you close the window</li>
+    </ul></div>
+  </div>
+  <img class="window" src="music.png" width="1100" height="700" loading="lazy" alt="A song in Swoop Player with its cover and lyrics">
+
+  <section id="numbers" hidden>
+    <h2>Who uses it</h2>
+    <dl class="numbers">
+      <div><dt>users today</dt><dd data-n="today"></dd></div>
+      <div><dt>users this week</dt><dd data-n="week"></dd></div>
+      <div><dt>users this month</dt><dd data-n="month"></dd></div>
+      <div><dt>downloads</dt><dd data-n="downloads"></dd></div>
+    </dl>
+    <p class="muted"><span id="split"></span> Counted without any id, only from people who were told and did not turn it off. <a href="https://github.com/Malik-Zain-555/swoop-player/tree/main/stats">How it works</a></p>
+  </section>
+
+  <h2 id="install">Install</h2>
+  <p>Open <a href="https://github.com/Malik-Zain-555/swoop-player/releases/latest/download/SwoopPlayer.exe">SwoopPlayer.exe</a> and press Install. The file is not signed, so Windows may warn you. Choose More info, then Run anyway.</p>
+  <p class="muted">Or in PowerShell, without the warning:</p>
+  <div class="command"><code>irm https://github.com/Malik-Zain-555/swoop-player/releases/latest/download/install.ps1 | iex</code><button>Copy</button></div>
+</main>
+<script>
+  if (!/Windows/.test(navigator.userAgent)) document.getElementById("note").textContent = "Swoop Player runs on computers with Windows 10 or 11";
+  fetch("https://raw.githubusercontent.com/Malik-Zain-555/swoop-player/stats/stats.json").then((r) => r.json()).then((s) => {
+    const n = { today: s.active.day.users, week: s.active.week.users, month: s.active.month.users, downloads: s.downloads.total };
+    for (const e of document.querySelectorAll("[data-n]")) e.textContent = n[e.dataset.n].toLocaleString("en");
+    document.getElementById("split").textContent = `Updated ${new Date(s.updated).toLocaleString()}.`;
+    document.getElementById("numbers").hidden = false;
+    if (location.hash === "#numbers") document.getElementById("numbers").scrollIntoView();
+  }).catch(() => {}); // the page is fine without them
+  for (const b of document.querySelectorAll(".command button")) {
+    b.onclick = async () => {
+      await navigator.clipboard.writeText(b.previousElementSibling.textContent);
+      b.textContent = "Copied";
+      setTimeout(() => (b.textContent = "Copy"), 1500);
+    };
+  }
+</script>
+</html>

@@ -1,0 +1,87 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["site/**", "**.md", "stats/**", ".github/workflows/stats.yml"]
+  pull_request:
+permissions:
+  contents: read
+env:
+  SWOOP_PLAYER_REPO: ${{ github.repository }}
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      # Windows for servers comes without its video decoders.
+      - name: Media Foundation
+        shell: powershell
+        run: if (-not (Test-Path C:\Windows\System32\mfplat.dll)) { Install-WindowsFeature Server-Media-Foundation }
+      - name: ffmpeg, the way the player gets it
+        run: |
+          tools="$(cygpath "$LOCALAPPDATA")/Swoop/tools"
+          mkdir -p "$tools"
+          curl -fsSL https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-win32-x64.gz | gunzip > "$tools/ffmpeg.exe"
+      - run: cargo test -- --test-threads 2
+      - run: node --test stats/*.test.mjs
+      - run: |
+          cargo build --release
+          mkdir out shots
+          cp target/release/SwoopPlayer.exe packaging/install.ps1 out/
+          cp -R out served
+          cd served && sha256sum * > ../sums && mv ../sums SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Try the player
+        run: |
+          ffmpeg="$(cygpath "$LOCALAPPDATA")/Swoop/tools/ffmpeg.exe"
+          mkdir media
+          "$ffmpeg" -v error -f lavfi -i testsrc2=s=1280x720:r=30:d=20 -f lavfi -i sine=440:d=20 media/try.mp4
+          "$ffmpeg" -v error -f lavfi -i sine=440:d=20 media/try.mp3
+          d="$(cygpath -m "$PWD")"
+          echo "{\"folders\":[\"$d/media\"],\"volume\":0}" > try.json
+          export SWOOP_PLAYER_SETTINGS="$d/try.json" SWOOP_PLAYER_NOTES=1
+          SWOOP_PLAYER_TRY="wait 6; key Space; wait 0.3; print; shot $d/shots/video.png; wait 1; quit" timeout 60 target/release/SwoopPlayer.exe "$d/media/try.mp4" | tee said.txt
+          SWOOP_PLAYER_TRY="wait 6; shot $d/shots/song.png; wait 1; quit" timeout 60 target/release/SwoopPlayer.exe "$d/media/try.mp3"
+          grep -E '"try" at [1-9]' said.txt
+      - name: Try the installer
+        shell: powershell
+        env: { SWOOP_QUIET: "1" }
+        run: |
+          $server = Start-Process python -ArgumentList '-m','http.server','8123' -WorkingDirectory served -PassThru -WindowStyle Hidden
+          Start-Sleep 3
+          $env:SWOOP_FROM = 'http://127.0.0.1:8123'
+          $app = "$env:LOCALAPPDATA\Programs\Swoop Player\SwoopPlayer.exe"
+          foreach ($i in 1, 2) { Invoke-RestMethod "$env:SWOOP_FROM/install.ps1" | Invoke-Expression }
+          if (-not (Test-Path $app)) { throw 'not installed' }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Swoop Player.lnk")) { throw 'no shortcut' }
+          if ((Get-ItemProperty 'HKCU:\Software\Classes\SwoopPlayer.Video\shell\open\command').'(default)' -ne "`"$app`" `"%1`"") { throw 'not a choice for Open with' }
+          Start-Process $app '--uninstall','--quiet' -Wait
+          Start-Sleep 6
+          if (Test-Path $app) { throw 'not uninstalled' }
+          if (Test-Path 'HKCU:\Software\Classes\SwoopPlayer.Video') { throw 'still a choice for Open with' }
+          Stop-Process $server
+      - uses: actions/upload-artifact@v7
+        with: { name: files, path: out }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: shots, path: shots, if-no-files-found: ignore }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: out, name: files }
+      - run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - run: |
+          cat > notes.md <<END
+          **[Download page](https://malik-zain-555.github.io/swoop-player/)**, or take \`SwoopPlayer.exe\` below, for Windows 10 and 11.
+          END
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Swoop Player ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
