@@ -182,7 +182,7 @@ impl App {
                 if sized_button(ui, icon::CLOSE, "Do not look here. The files stay", false, 26.0, 14.0).clicked() {
                     out = Some(i);
                 }
-                ui.label(f.display().to_string());
+                ui.label(crate::widgets::name(&f.display().to_string()));
             });
         }
         let mut add = None;
@@ -308,7 +308,7 @@ impl App {
         }
         ui.separator();
         for l in &self.settings.playlists {
-            if ui.button(format!("Add to {}", l.name)).clicked() {
+            if ui.button(crate::widgets::name(&format!("Add to {}", l.name))).clicked() {
                 act = Some(Act::To(l.name.clone(), p.into()));
             }
         }
@@ -382,7 +382,7 @@ impl App {
                         line(ui, text(5.0), title, strong(14.5), TEXT);
                         line(ui, text(25.0), below, FontId::proportional(13.0), MUTED);
                         r.context_menu(|ui| extra(self, ui, n));
-                        if r.on_hover_text(title).clicked() && !self.closing_menu {
+                        if r.on_hover_ui(|ui| full_title(ui, title)).clicked() && !self.closing_menu {
                             clicked = Some(n);
                         }
                     }

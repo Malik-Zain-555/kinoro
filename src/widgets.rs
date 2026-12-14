@@ -131,7 +131,7 @@ pub fn play_button(ui: &mut Ui, symbol: &str, name: &str, size: f32) -> Response
 
 /// One line of text that is cut off where the space ends.
 pub fn line(ui: &Ui, rect: Rect, text: &str, font: FontId, color: Color32) {
-    let mut job = crate::fonts::readable(text, &font, color);
+    let mut job = crate::fonts::one_row(ui, text, &font, color, rect.width());
     job.break_on_newline = false;
     job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width().max(0.0));
     let g = ui.fonts_mut(|f| f.layout_job(job));
@@ -139,7 +139,20 @@ pub fn line(ui: &Ui, rect: Rect, text: &str, font: FontId, color: Color32) {
 }
 
 pub fn heading(ui: &mut Ui, text: &str) {
-    ui.label(egui::RichText::new(text).font(strong(21.0)));
+    ui.label(crate::fonts::readable(text, &strong(21.0), Color32::PLACEHOLDER));
+}
+
+/// A name that may be in Urdu, for a label or a button.
+pub fn name(text: &str) -> egui::text::LayoutJob {
+    crate::fonts::readable(text, &FontId::proportional(15.0), Color32::PLACEHOLDER)
+}
+
+/// What is shown under the mouse for something with this title.
+pub fn full_title(ui: &mut Ui, text: &str) {
+    // It would be as narrow as its longest word otherwise.
+    ui.set_max_width(ui.spacing().tooltip_width);
+    let font = FontId::proportional(15.0);
+    ui.label(crate::fonts::block(crate::fonts::rows(ui, text, &font, Color32::PLACEHOLDER, ui.available_width() - 4.0)));
 }
 
 /// Something to tell the user, with buttons.

@@ -137,6 +137,36 @@ pub fn readable(text: &str, font: &FontId, color: Color32) -> LayoutJob {
     job(&all, font, color)
 }
 
+/// `readable` on one row, cut off where it ends if it is too long. The text drawing would cut at the right, where
+/// Urdu begins. It still does so for text without any.
+pub fn one_row(ui: &egui::Ui, text: &str, font: &FontId, color: Color32, width: f32) -> LayoutJob {
+    let wide = |t: &str| ui.fonts_mut(|f| f.layout_job(readable(t, font, color)).size().x);
+    if text.chars().any(right_to_left) {
+        readable(&cut(&text.replace(['\n', '\r'], " "), width, wide), font, color)
+    } else {
+        readable(text, font, color)
+    }
+}
+
+/// As much of the start as there is room for.
+fn cut(text: &str, width: f32, wide: impl Fn(&str) -> f32) -> String {
+    if wide(text) <= width {
+        return text.into();
+    }
+    let ends: Vec<usize> = text.char_indices().map(|(i, _)| i).chain([text.len()]).collect();
+    let short = |n: usize| format!("{}…", text[..ends[n]].trim_end());
+    let (mut fits, mut too_long) = (0, ends.len());
+    while too_long - fits > 1 {
+        let middle = (fits + too_long) / 2;
+        if wide(&short(middle)) <= width {
+            fits = middle;
+        } else {
+            too_long = middle;
+        }
+    }
+    short(fits)
+}
+
 /// `readable`, and broken into rows here. The text drawing would put the rows of Urdu in the wrong order.
 /// Lines without any are not broken.
 pub fn rows(ui: &egui::Ui, text: &str, font: &FontId, color: Color32, width: f32) -> Vec<LayoutJob> {
@@ -210,7 +240,7 @@ pub fn install(ctx: &egui::Context) {
 
 #[cfg(test)]
 mod tests {
-    use super::{block, broken, parts, readable, strong};
+    use super::{block, broken, cut, parts, readable, strong};
     use egui::{epaint::text::ByteRangeExt, text::LayoutJob};
 
     fn shown(line: &str) -> Vec<String> {
@@ -248,6 +278,17 @@ mod tests {
         let rows = broken(line, 12.0, 1.0, |w| w.chars().count() as f32);
         assert_eq!(rows.iter().map(|r| &line[r.clone()]).collect::<Vec<_>>(), ["یہ ایک  Swoop", "Player ہے"]);
         assert_eq!(parts(line, &rows), [vec!["Swoop", "یہ ایک  "], vec![" ہے", "Player"]]);
+    }
+
+    #[test]
+    fn long_titles_lose_their_end() {
+        let wide = |t: &str| t.chars().count() as f32;
+        assert_eq!(cut("یہ ایک نام", 10.0, wide), "یہ ایک نام");
+        assert_eq!(cut("یہ ایک نام", 8.0, wide), "یہ ایک…");
+        assert_eq!(shown(&cut("یہ ایک نام", 8.0, wide)), ["یہ ایک…"]);
+        assert_eq!(cut("OK یہ ایک", 6.0, wide), "OK یہ…");
+        assert_eq!(cut("یہ", 0.0, wide), "…");
+        assert_eq!(cut("", -1.0, wide), "…");
     }
 
     #[test]

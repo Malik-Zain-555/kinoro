@@ -3,7 +3,7 @@
 use crate::{
     app::{App, Fit, Side, Sleep, Wish},
     dsp::{BANDS, PRESETS},
-    fonts::{block, readable, rows, strong},
+    fonts::{block, one_row, rows, strong},
     media::Look,
     paint::{quad, MAIN, PREVIEW},
     queue::Repeat,
@@ -117,7 +117,8 @@ impl App {
             self.leave_full();
             self.watching = false;
         }
-        ui.add(egui::Label::new(readable(&self.title, &strong(17.0), TEXT)).truncate());
+        let title = one_row(&ui, &self.title, &strong(17.0), TEXT, ui.available_width());
+        ui.add(egui::Label::new(title).truncate());
     }
 
     fn subtitle(&self, ui: &Ui, all: Rect, up: f32) {
@@ -199,7 +200,7 @@ impl App {
                     let b = button(ui, icon::LANGUAGE, "Language of the sound (A)", false);
                     menu(&b, |ui| {
                         for n in 0..i.tracks.len() {
-                            if ui.selectable_label(i.track == n, self.track_name(n)).clicked() {
+                            if ui.selectable_label(i.track == n, crate::widgets::name(&self.track_name(n))).clicked() {
                                 self.choose_track(n);
                             }
                         }
@@ -264,7 +265,7 @@ impl App {
         let names: Vec<String> = self.subtitles.iter().map(|s| s.name.clone()).collect();
         ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
             for (n, name) in names.into_iter().enumerate() {
-                if ui.selectable_label(self.chosen == Some(n), name).clicked() {
+                if ui.selectable_label(self.chosen == Some(n), crate::widgets::name(&name)).clicked() {
                     self.choose_subtitle(Some(n));
                 }
             }
@@ -304,7 +305,7 @@ impl App {
             };
             ui.separator();
             let font = egui::TextStyle::Body.resolve(ui.style());
-            let text = readable(&text, &font, ui.visuals().text_color());
+            let text = one_row(ui, &text, &font, ui.visuals().text_color(), ui.available_width());
             ui.horizontal(|ui| ui.add(egui::Label::new(text).truncate()));
             ui.horizontal(|ui| {
                 ui.add(egui::ProgressBar::new(part).desired_width(110.0).desired_height(6.0).fill(ACCENT));
