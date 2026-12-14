@@ -90,6 +90,68 @@ fn understand(l: &str) -> Option<Said> {
 
 type Wake = Arc<dyn Fn() + Send + Sync>;
 
+/// The program and the model, downloaded if they are not there.
+fn get(stop: &AtomicBool, progress: &dyn Fn(f32)) -> Result<(PathBuf, PathBuf), String> {
+    let folder = folder().ok_or("There is no place for the download")?;
+    let model = folder.join(MODEL_FILE);
+    let program = match PROGRAM_HASH {
+        Some(hash) => {
+            let p = folder.join(PROGRAM);
+            // A new version of the player can come with a new one of this.
+            if net::hash(&p).ok().as_deref() != Some(hash) {
+                let _ = std::fs::remove_file(net::unfinished(&p)); // it may be of another version
+                net::fetch(&net::of_this_version(PROGRAM).ok_or("no address")?, 0, hash, &p, stop, &|_| {})?;
+            }
+            p
+        }
+        None => std::env::current_exe().map_err(|e| e.to_string())?.with_file_name(PROGRAM),
+    };
+    if !model.is_file() {
+        progress(0.0);
+        net::fetch(MODEL, MODEL_SIZE, MODEL_HASH, &model, stop, progress)?;
+    }
+    Ok((program, model))
+}
+
+/// The download for someone who said yes while installing. It goes on at the next start if the player is closed.
+pub struct Getting {
+    stopped: Arc<AtomicBool>,
+    /// How far it is, and how it ended.
+    state: Arc<Mutex<(Option<f32>, Option<Result<(), String>>)>>,
+}
+
+impl Getting {
+    pub fn start(wake: Wake) -> Getting {
+        let g = Getting { stopped: Arc::default(), state: Arc::default() };
+        let (stopped, state) = (g.stopped.clone(), g.state.clone());
+        std::thread::spawn(move || {
+            let r = get(&stopped, &|p| {
+                state.lock().unwrap().0 = Some(p);
+                wake();
+            });
+            crate::note(|| format!("getting what makes subtitles: {:?}", r.as_ref().map(drop)));
+            state.lock().unwrap().1 = Some(r.map(drop));
+            wake();
+        });
+        g
+    }
+
+    /// None while nothing big has to be downloaded.
+    pub fn part(&self) -> Option<f32> {
+        self.state.lock().unwrap().0
+    }
+
+    pub fn ended(&self) -> Option<Result<(), String>> {
+        self.state.lock().unwrap().1.clone()
+    }
+}
+
+impl Drop for Getting {
+    fn drop(&mut self) {
+        self.stopped.store(true, Relaxed);
+    }
+}
+
 /// Subtitles that are being made for one video. Dropping it stops the work.
 pub struct Making {
     pub file: PathBuf,
@@ -177,7 +239,7 @@ impl Work {
         if !keep::possible(&self.file) {
             return Err("Nothing can be saved in the folder of this video, so it cannot get subtitles".into());
         }
-        let (program, model) = self.get()?;
+        let (program, model) = get(&self.stopped, &|p| self.set(Stage::Getting(p)))?;
         let mut whole = false;
         for again in [false, true] {
             self.set(Stage::Starting);
@@ -241,29 +303,6 @@ impl Work {
             let _ = c.wait();
         }
         if self.stopped.load(Relaxed) { Err("Stopped".into()) } else { result }
-    }
-
-    /// The program and the model, downloaded if they are not there.
-    fn get(&self) -> Result<(PathBuf, PathBuf), String> {
-        let folder = folder().ok_or("There is no place for the download")?;
-        let model = folder.join(MODEL_FILE);
-        let program = match PROGRAM_HASH {
-            Some(hash) => {
-                let p = folder.join(PROGRAM);
-                // A new version of the player can come with a new one of this.
-                if net::hash(&p).ok().as_deref() != Some(hash) {
-                    let _ = std::fs::remove_file(net::unfinished(&p)); // it may be of another version
-                    net::fetch(&net::of_this_version(PROGRAM).ok_or("no address")?, 0, hash, &p, &self.stopped, &|_| {})?;
-                }
-                p
-            }
-            None => std::env::current_exe().map_err(|e| e.to_string())?.with_file_name(PROGRAM),
-        };
-        if !model.is_file() {
-            self.set(Stage::Getting(0.0));
-            net::fetch(MODEL, MODEL_SIZE, MODEL_HASH, &model, &self.stopped, &|p| self.set(Stage::Getting(p)))?;
-        }
-        Ok((program, model))
     }
 }
 

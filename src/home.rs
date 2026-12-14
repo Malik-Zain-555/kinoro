@@ -8,6 +8,7 @@ use crate::{
     net,
     player::is_song,
     settings::Settings,
+    speech,
     watch::menu,
     widgets::*,
 };
@@ -16,6 +17,7 @@ use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
     sync::{atomic::Ordering::Relaxed, Arc},
+    time::{Duration, Instant},
 };
 
 /// What the user did with a row or a tile.
@@ -107,10 +109,11 @@ impl App {
                 self.change(|s| (s.be_counted, s.count_notice_seen) = (on, true));
             }
         }
-        if self.making.is_none() && crate::speech::is_here() {
+        if self.making.is_none() && self.getting.is_none() && speech::is_here() {
             let help = "Frees 730 MB. The subtitles you have made stay.";
             if ui.button("Remove what makes English subtitles").on_hover_text(help).clicked() {
-                crate::speech::remove();
+                speech::remove();
+                self.change(|s| s.speech = Some(false));
                 self.say("Removed");
             }
         }
@@ -120,6 +123,8 @@ impl App {
     /// At most one thing to tell the user, above the library.
     fn notice(&mut self, ui: &mut Ui) {
         let news = self.news.lock().unwrap().clone();
+        // For tests, which otherwise never install anything.
+        let try_install = std::env::var_os("SWOOP_PLAYER_TRY_INSTALL").is_some();
         if let Some(done) = news.getting {
             let text = "Getting ffmpeg, which opens rare kinds of files and reads subtitles. This happens only once.";
             card(ui, "Setting up", text, |ui| {
@@ -134,8 +139,21 @@ impl App {
                     self.news.lock().unwrap().update = None;
                 }
             });
-        } else if !self.settings.no_install && !Settings::is_separate() && !install::is_installed_copy() {
+        } else if self.installing.is_some() {
+            self.offer_subtitles(ui);
+        } else if let Some(done) = self.getting.as_ref().and_then(|g| g.part()) {
+            let text = "Getting what makes English subtitles for videos that have none. You can use the player, and close it: it goes on at the next start.";
+            card(ui, "Setting up", text, |ui| {
+                ui.label(RichText::new(format!("{:.0} %", done * 100.0)).font(strong(15.0)));
+                if ui.button("Stop").clicked() {
+                    self.change(|s| s.speech = Some(false));
+                }
+            });
+        } else if !self.settings.no_install && (!Settings::is_separate() || try_install) && !install::is_installed_copy() {
             self.offer_install(ui);
+        } else if self.settings.speech.is_none() && !speech::is_here() && (install::is_installed_copy() || Settings::is_separate()) {
+            // Installed in another way, or an update of a version that could not do this.
+            self.offer_subtitles(ui);
         } else if net::counts() && !self.settings.count_notice_seen {
             let text = "Once a day Swoop Player fetches a tiny file from GitHub, so that your system is counted. No name, no id, nothing about what you play.";
             card(ui, "Help count how many people use Swoop Player", text, |ui| {
@@ -149,6 +167,38 @@ impl App {
         }
     }
 
+    fn install(&mut self) {
+        self.installing = None;
+        // The installed one reads them.
+        self.remember();
+        self.save();
+        match install::install().and_then(|exe| install::hand_over(&exe)) {
+            Ok(()) => std::process::exit(0),
+            Err(e) => self.install_problem = Some(format!("That did not work: {e}")),
+        }
+    }
+
+    /// Asked in the middle of the installation, and once after it if it has not been asked.
+    fn offer_subtitles(&mut self, ui: &mut Ui) {
+        let text = "It can write down what is said in English, for videos without subtitles. This needs a download of 730 MB, once. After that it works without the internet.";
+        let mut said = None;
+        card(ui, "Do you want English subtitles too?", text, |ui| {
+            if ui.button("Yes, get them").clicked() {
+                said = Some(true);
+            }
+            if ui.button("No").clicked() {
+                said = Some(false);
+            }
+        });
+        // The second half of a double click on "Install" is not an answer.
+        if said.is_some() && self.installing.is_none_or(|t| t.elapsed() > Duration::from_millis(600)) {
+            self.change(|s| s.speech = said);
+            if self.installing.is_some() {
+                self.install();
+            }
+        }
+    }
+
     fn offer_install(&mut self, ui: &mut Ui) {
         let update = install::is_installed();
         let (title, text) = if update {
@@ -159,13 +209,10 @@ impl App {
         let text = self.install_problem.clone().unwrap_or_else(|| text.into());
         card(ui, title, &text, |ui| {
             if ui.button(if update { "Update" } else { "Install" }).clicked() {
-                match install::install().and_then(|exe| install::hand_over(&exe)) {
-                    Ok(()) => {
-                        self.remember();
-                        self.save();
-                        std::process::exit(0);
-                    }
-                    Err(e) => self.install_problem = Some(format!("That did not work: {e}")),
+                if self.settings.speech.is_none() && !speech::is_here() {
+                    self.installing = Some(Instant::now());
+                } else {
+                    self.install();
                 }
             }
             if ui.button("Not now").clicked() {

@@ -6,6 +6,8 @@ Approved 2026-12-14, after measuring four models.
 Many downloads have no subtitles. Nothing should leave the computer to get some, and the player has to stay small and quick.
 
 ## What the user meets
+- The installation asks, in its middle, whether the 730 MB for subtitles should come too. The installed player then gets them while it
+  can already be used, shows how far it is, and goes on after a restart. Who said no can still say yes later:
 - The subtitle menu offers "Make English subtitles". The first time it says that this needs a 730 MB download, and asks.
 - Work starts at the place that plays, so lines appear soon; a jump to another place moves the work there.
 - The menu shows how far it is, and can stop it. Nothing is written before it is finished.

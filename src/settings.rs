@@ -36,6 +36,8 @@ pub struct Settings {
     pub size: (u32, u32),
     /// The user does not want to be asked to install.
     pub no_install: bool,
+    /// Whether what makes subtitles is wanted. None before the question, which comes while installing.
+    pub speech: Option<bool>,
     /// Take part in the anonymous count of users.
     pub be_counted: bool,
     pub count_notice_seen: bool,
@@ -57,6 +59,7 @@ impl Default for Settings {
             stopped: vec![],
             size: (1100, 700),
             no_install: false,
+            speech: None,
             be_counted: true,
             count_notice_seen: false,
             last_counted: None,

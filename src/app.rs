@@ -11,7 +11,7 @@ use crate::{
     player::{is_song, Event, Player},
     queue::Queue,
     settings::{Playlist, Settings},
-    speech::{Making, Stage},
+    speech::{self, Getting, Making, Stage},
     subs::{self, Line},
     widgets::{self, clock},
     win, Told,
@@ -130,6 +130,13 @@ pub struct App {
     pub making: Option<Making>,
     /// Asking before the big download.
     pub asking: bool,
+    pub getting: Option<Getting>,
+    /// Once per start is enough.
+    got: bool,
+    /// Only the installed player downloads by itself, not the file that is just being tried.
+    may_get: bool,
+    /// In the middle of the installation, and since when: the question about subtitles.
+    pub installing: Option<Instant>,
     /// The place the maker of subtitles knows about.
     told_place: f64,
     found: Arc<Mutex<Found>>,
@@ -193,6 +200,10 @@ impl App {
             words: vec![],
             making: None,
             asking: false,
+            getting: None,
+            got: false,
+            may_get: Settings::is_separate() || crate::install::is_installed_copy(),
+            installing: None,
             told_place: 0.0,
             found: Arc::default(),
             full: false,
@@ -498,6 +509,9 @@ impl App {
         let english = |t: &crate::media::Track| ["en", "eng"].contains(&t.language.as_str());
         let chosen = i.tracks.get(i.track).is_some_and(|t| english(t) || t.language.is_empty() || t.language == "und");
         let track = if chosen { i.track } else { i.tracks.iter().position(english).unwrap_or(i.track) };
+        // The download goes on in there, where the menu shows it.
+        self.getting = None;
+        self.change(|s| s.speech = Some(true));
         self.told_place = self.player.position();
         self.making = Some(Making::start(&file, track, self.told_place, i.duration, self.wake.clone()));
         self.asking = false;
@@ -523,6 +537,31 @@ impl App {
             Some(c) if c == n => (self.chosen, self.lines) = (None, vec![]),
             Some(c) if c > n => self.chosen = Some(c - 1),
             _ => {}
+        }
+    }
+
+    /// The download the user said yes to. Also gets the new program after an update.
+    fn follow_getting(&mut self) {
+        if self.settings.speech != Some(true) {
+            self.getting = None;
+            return;
+        }
+        if self.getting.is_none() && self.making.is_none() && (!self.got || !speech::is_here()) && self.installing.is_none() && self.may_get {
+            self.getting = Some(Getting::start(self.wake.clone()));
+        }
+        let Some(r) = self.getting.as_ref().and_then(Getting::ended) else { return };
+        let big = self.getting.take().is_some_and(|g| g.part().is_some());
+        self.got = true;
+        match r {
+            Ok(()) if big => self.say("Swoop Player can make English subtitles now"),
+            Ok(()) => {}
+            Err(why) => {
+                // Not again and again without a connection. The next start tries it.
+                self.may_get = false;
+                if big {
+                    self.say(format!("Subtitles: {why}"));
+                }
+            }
         }
     }
 
@@ -638,6 +677,7 @@ impl App {
         }
         self.take_found();
         self.follow_making();
+        self.follow_getting();
         let counted = self.news.lock().unwrap().counted.take();
         if counted.is_some() {
             self.change(|s| s.last_counted = counted);

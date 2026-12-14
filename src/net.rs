@@ -158,6 +158,10 @@ pub fn fetch(url: &str, size: u64, want: &str, to: &Path, stop: &AtomicBool, pro
     // After a stop and a new start, the old one may need a moment to let go of the file.
     static ONE: Mutex<()> = Mutex::new(());
     let _one = ONE.lock().unwrap();
+    // Someone else got it in the meantime.
+    if hash(to).is_ok_and(|h| h == want) {
+        return Ok(());
+    }
     let part = unfinished(to);
     std::fs::create_dir_all(to.parent().ok_or("no folder")?).map_err(|e| e.to_string())?;
     let have = || part.metadata().map_or(0, |m| m.len());

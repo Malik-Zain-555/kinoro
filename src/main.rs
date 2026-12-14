@@ -120,6 +120,13 @@ fn main() {
         if !Settings::is_separate() {
             win::ask_to_quit();
         }
+        // The question was asked by the one who runs this.
+        let said = args.iter().position(|a| a == "--subtitles").and_then(|i| args.get(i + 1));
+        if let Some(said) = said {
+            let mut s = Settings::load();
+            s.speech = Some(said == "yes");
+            s.save();
+        }
         std::process::exit(install::install().is_err() as i32);
     }
     if let Some(pid) = args.iter().position(|a| a == "--after").and_then(|i| args.get(i + 1)?.parse().ok()) {
