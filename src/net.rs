@@ -116,7 +116,8 @@ pub fn start(news: Arc<Mutex<News>>, settings: impl Fn() -> Settings + Send + 's
                     wake();
                 }
             }
-            if checked != Some(now) {
+            // The Store brings new versions by itself.
+            if checked != Some(now) && !crate::install::from_store() {
                 checked = Some(now);
                 let found = get(&format!("https://api.github.com/repos/{repo}/releases/latest"));
                 let v = found.and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());

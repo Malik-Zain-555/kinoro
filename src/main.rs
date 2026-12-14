@@ -139,6 +139,7 @@ fn main() {
     if !Settings::is_separate() && !win::first_copy(&files) {
         return;
     }
+    note(|| format!("from the Store: {}", install::from_store()));
     media::start_windows();
     let gpu = match Gpu::new() {
         Ok(g) => g,

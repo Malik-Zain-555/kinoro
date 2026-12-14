@@ -9,10 +9,12 @@ use crate::{
 use std::{
     io,
     path::{Path, PathBuf},
+    sync::OnceLock,
 };
 use windows::{
-    core::{w, Interface, HSTRING, PCWSTR},
+    core::{w, Interface, HSTRING, PCWSTR, PWSTR},
     Win32::{
+        Storage::Packaging::Appx::{GetCurrentApplicationUserModelId, GetCurrentPackagePath},
         System::{
             Com::{CoCreateInstance, CoInitializeEx, IPersistFile, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED},
             Registry::*,
@@ -42,8 +44,20 @@ fn here() -> Option<PathBuf> {
     std::env::current_exe().ok()
 }
 
+/// Installed by the Microsoft Store, which also updates and removes it. Being started by another app from there does not
+/// count, although Windows then passes the name of that one on.
+pub fn from_store() -> bool {
+    static STORE: OnceLock<bool> = OnceLock::new();
+    *STORE.get_or_init(|| {
+        let (mut buf, mut n) = ([0u16; 1024], 1024);
+        let r = unsafe { GetCurrentPackagePath(&mut n, Some(PWSTR(buf.as_mut_ptr()))) };
+        let folder = PathBuf::from(String::from_utf16_lossy(&buf[..(n as usize).clamp(1, 1024) - 1]));
+        r.is_ok() && here().is_some_and(|h| h.parent() == Some(&folder))
+    })
+}
+
 pub fn is_installed_copy() -> bool {
-    matches!((here(), folder()), (Some(h), Some(f)) if h.parent() == Some(&f))
+    from_store() || matches!((here(), folder()), (Some(h), Some(f)) if h.parent() == Some(&f))
 }
 
 fn installed_version() -> Option<String> {
@@ -60,7 +74,7 @@ pub fn is_update() -> bool {
 }
 
 pub fn is_installed() -> bool {
-    folder().is_some_and(|f| f.join("SwoopPlayer.exe").is_file())
+    from_store() || folder().is_some_and(|f| f.join("SwoopPlayer.exe").is_file())
 }
 
 fn set(key: &str, name: PCWSTR, value: &str) -> io::Result<()> {
@@ -103,6 +117,9 @@ fn offer_for_files(exe: &str) -> io::Result<()> {
 
 /// Copy this file to the programs folder and tell Windows about it. Returns the installed file.
 pub fn install() -> io::Result<PathBuf> {
+    if from_store() {
+        return Err(io::Error::other("the Microsoft Store has installed it"));
+    }
     let (from, to) = (here().ok_or(io::ErrorKind::NotFound)?, folder().ok_or(io::ErrorKind::NotFound)?);
     std::fs::create_dir_all(&to)?;
     let exe = to.join("SwoopPlayer.exe");
@@ -145,6 +162,9 @@ pub fn hand_over(exe: &Path) -> io::Result<()> {
 
 /// Remove everything `install` made, and the settings. Videos and songs stay.
 pub fn uninstall(quiet: bool) {
+    if from_store() {
+        return;
+    }
     let sure = quiet
         || rfd::MessageDialog::new()
             .set_title("Uninstall Swoop Player")
@@ -192,5 +212,12 @@ pub fn uninstall(quiet: bool) {
 
 /// The page of Windows where the user chooses which program opens what.
 pub fn choose_default() {
-    let _ = std::process::Command::new("explorer").arg("ms-settings:defaultapps?registeredAppUser=Swoop%20Player").spawn();
+    let mut page = "ms-settings:defaultapps?registeredAppUser=Swoop%20Player".to_string();
+    if from_store() {
+        let (mut buf, mut n) = ([0u16; 256], 256);
+        if unsafe { GetCurrentApplicationUserModelId(&mut n, Some(PWSTR(buf.as_mut_ptr()))) }.is_ok() {
+            page = format!("ms-settings:defaultapps?registeredAUMID={}", String::from_utf16_lossy(&buf[..n as usize - 1]));
+        }
+    }
+    let _ = std::process::Command::new("explorer").arg(page).spawn();
 }

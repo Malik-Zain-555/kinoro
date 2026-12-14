@@ -2,7 +2,7 @@
 //! model when they are needed for the first time, starts it, and takes what it says.
 
 use crate::{
-    ffmpeg, keep, net,
+    ffmpeg, install, keep, net,
     subs::{self, Line},
     win,
 };
@@ -94,7 +94,8 @@ type Wake = Arc<dyn Fn() + Send + Sync>;
 fn get(stop: &AtomicBool, progress: &dyn Fn(f32)) -> Result<(PathBuf, PathBuf), String> {
     let folder = folder().ok_or("There is no place for the download")?;
     let model = folder.join(MODEL_FILE);
-    let program = match PROGRAM_HASH {
+    // In the package of the Store it is next to the player.
+    let program = match PROGRAM_HASH.filter(|_| !install::from_store()) {
         Some(hash) => {
             let p = folder.join(PROGRAM);
             // A new version of the player can come with a new one of this.

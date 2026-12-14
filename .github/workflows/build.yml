@@ -86,6 +86,15 @@ jobs:
           if (Test-Path $app) { throw 'not uninstalled' }
           if (Test-Path 'HKCU:\Software\Classes\SwoopPlayer.Video') { throw 'still a choice for Open with' }
           Stop-Process $server
+      - name: Package for the Microsoft Store
+        shell: powershell
+        timeout-minutes: 20
+        run: |
+          New-Item -ItemType Directory store | Out-Null
+          packaging\store\package.ps1 -Ffmpeg "$env:LOCALAPPDATA\Swoop\tools\ffmpeg.exe" -Out "$PWD\store\SwoopPlayer.msix"
+          packaging\store\try.ps1 -Package store\SwoopPlayer.msix -Video "$PWD\media\try.mp4" -Shots "$PWD\shots"
+      - uses: actions/upload-artifact@v7
+        with: { name: store, path: store }
       - uses: actions/upload-artifact@v7
         with: { name: files, path: out }
       - uses: actions/upload-artifact@v7
