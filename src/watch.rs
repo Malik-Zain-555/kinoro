@@ -3,7 +3,7 @@
 use crate::{
     app::{App, Fit, Side, Sleep, Wish},
     dsp::{BANDS, PRESETS},
-    fonts::{readable, rows, strong},
+    fonts::{block, readable, rows, strong},
     media::Look,
     paint::{quad, MAIN, PREVIEW},
     queue::Repeat,
@@ -117,7 +117,7 @@ impl App {
             self.leave_full();
             self.watching = false;
         }
-        ui.add(egui::Label::new(RichText::new(readable(&self.title)).font(strong(17.0))).truncate());
+        ui.add(egui::Label::new(readable(&self.title, &strong(17.0), TEXT)).truncate());
     }
 
     fn subtitle(&self, ui: &Ui, all: Rect, up: f32) {
@@ -128,8 +128,8 @@ impl App {
         let size = (all.height() * 0.047).clamp(13.0, 64.0) * self.settings.subtitle_size;
         let mut y = all.bottom() - up;
         // Each line has its own box, like on television.
-        for l in rows(ui, &text, &strong(size), all.width() * 0.84).lines().rev() {
-            let mut job = egui::text::LayoutJob::simple(l.into(), strong(size), Color32::WHITE, all.width() * 0.86);
+        for mut job in rows(ui, &text, &strong(size), Color32::WHITE, all.width() * 0.84).into_iter().rev() {
+            job.wrap.max_width = all.width() * 0.86;
             job.halign = Align::Center;
             let g = ui.fonts_mut(|f| f.layout_job(job));
             let r = Rect::from_min_size(pos2(all.center().x - g.size().x / 2.0, y - g.size().y), g.size());
@@ -303,7 +303,9 @@ impl App {
                 _ => ("Starting".into(), 0.0),
             };
             ui.separator();
-            ui.horizontal(|ui| ui.add(egui::Label::new(readable(&text)).truncate()));
+            let font = egui::TextStyle::Body.resolve(ui.style());
+            let text = readable(&text, &font, ui.visuals().text_color());
+            ui.horizontal(|ui| ui.add(egui::Label::new(text).truncate()));
             ui.horizontal(|ui| {
                 ui.add(egui::ProgressBar::new(part).desired_width(110.0).desired_height(6.0).fill(ACCENT));
                 ui.label(format!("{:.0} %", part * 100.0));
@@ -427,7 +429,9 @@ impl App {
         let path = self.current.clone().unwrap_or_default();
         self.cover_at(ui, cover, &path, 14, size * 0.3);
         let text = |ui: &Ui, y: f32, t: &str, f: FontId, c: Color32| {
-            let g = ui.painter().layout(rows(ui, t, &f, left.width() - 44.0), f, c, left.width() - 40.0);
+            let mut job = block(rows(ui, t, &f, c, left.width() - 44.0));
+            job.wrap.max_width = left.width() - 40.0;
+            let g = ui.fonts_mut(|f| f.layout_job(job));
             let h = g.size().y.min(60.0);
             ui.painter().with_clip_rect(Rect::from_center_size(pos2(left.center().x, y + h / 2.0), vec2(left.width(), h))).galley(
                 pos2(left.center().x - g.size().x / 2.0, y),
@@ -470,7 +474,7 @@ impl App {
                 let on = at == Some(i);
                 let color = if on || !timed { TEXT } else { MUTED.gamma_multiply(0.75) };
                 let font = strong(if on { 21.0 } else { 18.0 });
-                let label = egui::Label::new(RichText::new(rows(ui, &w.text, &font, ui.available_width() - 4.0)).font(font).color(color)).wrap();
+                let label = egui::Label::new(block(rows(ui, &w.text, &font, color, ui.available_width() - 4.0))).wrap();
                 let r = ui.add(label.sense(if timed { Sense::click() } else { Sense::hover() }));
                 if r.clicked() {
                     to = Some(w.from);
@@ -550,7 +554,9 @@ impl App {
         let all = ui.ctx().content_rect();
         let p = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("toast")));
         let fade = (left.as_secs_f32() / 0.25).min(1.0);
-        let g = p.layout(readable(text).into(), strong(15.0), TEXT.gamma_multiply(fade), all.width() * 0.8);
+        let mut job = block(rows(ui, text, &strong(15.0), TEXT.gamma_multiply(fade), all.width() * 0.79));
+        job.wrap.max_width = all.width() * 0.8;
+        let g = ui.fonts_mut(|f| f.layout_job(job));
         let r = Rect::from_center_size(pos2(all.center().x, all.top() + 74.0), g.size() + vec2(28.0, 16.0));
         p.rect_filled(r, 10, Color32::from_black_alpha((190.0 * fade) as u8));
         p.galley(r.center() - g.size() / 2.0, g, TEXT);

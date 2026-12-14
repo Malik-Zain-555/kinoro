@@ -131,7 +131,8 @@ pub fn play_button(ui: &mut Ui, symbol: &str, name: &str, size: f32) -> Response
 
 /// One line of text that is cut off where the space ends.
 pub fn line(ui: &Ui, rect: Rect, text: &str, font: FontId, color: Color32) {
-    let mut job = egui::text::LayoutJob::simple_singleline(crate::fonts::readable(text).into(), font, color);
+    let mut job = crate::fonts::readable(text, &font, color);
+    job.break_on_newline = false;
     job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width().max(0.0));
     let g = ui.fonts_mut(|f| f.layout_job(job));
     ui.painter().galley(pos2(rect.left(), rect.center().y - g.size().y / 2.0), g, color);
