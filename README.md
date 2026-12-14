@@ -47,7 +47,8 @@ To open all your videos with it: Settings in Swoop Player, "Open videos and song
 
 ## Subtitles
 
-The subtitle button, "Make English subtitles". The first time it asks before it downloads 730 MB. After that nothing leaves your computer.
+The installation asks whether you want them, because they need a download of 730 MB, once. Then use the subtitle button, "Make English
+subtitles". If you said no before, it asks again there. After that nothing leaves your computer.
 It starts where you are in the video, the first lines come within seconds, and on a laptop (Intel i5-1235U) an hour takes about 5 minutes.
 In a talk, about 2 or 3 of 100 words are wrong. Shouts and noisy scenes are harder, and only English works for now.
 

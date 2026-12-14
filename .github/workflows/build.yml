@@ -60,6 +60,23 @@ jobs:
           Start-Sleep 3
           $env:SWOOP_FROM = 'http://127.0.0.1:8123'
           $app = "$env:LOCALAPPDATA\Programs\Swoop Player\SwoopPlayer.exe"
+          # What the script does after a "no" to the subtitles.
+          Start-Process out\SwoopPlayer.exe '--install','--subtitles','no' -Wait
+          $s = Get-ChildItem $env:APPDATA,$env:LOCALAPPDATA -Recurse -Filter settings.json -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'Swoop Player' }
+          if (-not $s -or (Get-Content -Raw $s[0].FullName | ConvertFrom-Json).speech -ne $false) { throw 'the answer about subtitles is lost' }
+          if (Test-Path $s[0].FullName) { Remove-Item $s[0].FullName }
+          Start-Process $app '--uninstall','--quiet' -Wait
+          Start-Sleep 6
+          # The way of someone who opens the file: Install, then no subtitles.
+          '{"volume":0,"folders":[],"size":[1100,700]}' | Set-Content -Encoding ascii try-install.json
+          $env:SWOOP_PLAYER_SETTINGS = "$PWD\try-install.json"; $env:SWOOP_PLAYER_TRY_INSTALL = '1'
+          $shot = "$PWD/shots/install.png" -replace '\\', '/'
+          $env:SWOOP_PLAYER_TRY = "wait 3; click 1026 50; wait 1; shot $shot; click 920 60; wait 4; quit"
+          Start-Process out\SwoopPlayer.exe -Wait
+          Start-Sleep 12
+          if (-not (Test-Path $app)) { throw 'the window did not install it' }
+          if ((Get-Content -Raw try-install.json | ConvertFrom-Json).speech -ne $false) { throw 'the answer in the window is lost' }
+          Remove-Item Env:SWOOP_PLAYER_SETTINGS, Env:SWOOP_PLAYER_TRY_INSTALL, Env:SWOOP_PLAYER_TRY
           foreach ($i in 1, 2) { Invoke-RestMethod "$env:SWOOP_FROM/install.ps1" | Invoke-Expression }
           if (-not (Test-Path $app)) { throw 'not installed' }
           if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Swoop Player.lnk")) { throw 'no shortcut' }
