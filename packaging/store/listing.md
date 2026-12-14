@@ -5,7 +5,7 @@ Description:
 Kinoro plays your videos and your music. It starts fast, looks clean, and has no ads and no accounts.
 
 VIDEOS
-• 4K and HDR, decoded by your graphics chip
+• 4K, decoded by your graphics chip
 • Preview pictures above the time line
 • 0.25x to 4x, and voices keep their pitch
 • Subtitles with size and delay, dubs, and repeating a part
@@ -22,11 +22,11 @@ MUSIC
 • Lyrics that move with the song
 • Media keys, a sleep timer, and it plays on when you close the window
 
-Kinoro is open source. It cannot play copy-protected video, or show subtitles that are made of pictures.
+Kinoro is open source. HDR videos are shown in the colours of a normal screen. It cannot play copy-protected video, or show subtitles that are made of pictures, as on DVDs.
 
 Features (one per line):
-Plays 4K and HDR with your graphics chip
-Makes English subtitles offline
+Plays 4K with your graphics chip
+Makes English subtitles on your own computer
 Preview pictures on the time line
 0.25x to 4x with unchanged voices
 Mini player on top of other windows
