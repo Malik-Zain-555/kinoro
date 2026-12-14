@@ -912,11 +912,12 @@ mod tests {
 
     #[test]
     fn double_speed_takes_half_the_time() {
-        let f = file("both.mp4", &["-f", "lavfi", "-i", PICTURE, "-f", "lavfi", "-i", "sine=440:d=4"]);
+        let f = file("long.mp3", &["-f", "lavfi", "-i", "sine=440:d=12"]);
         let p = player();
         p.set_speed(2.0);
         p.open(&f, 0.0, true, 0);
-        assert!(wait(&p, 3.0, |p| p.position() > 0.2));
+        // A sound card that was asleep needs a moment first.
+        assert!(wait(&p, 5.0, |p| p.position() > 3.0));
         let (t, from) = (Instant::now(), p.position());
         std::thread::sleep(Duration::from_millis(1000));
         let speed = (p.position() - from) / t.elapsed().as_secs_f64();
