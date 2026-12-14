@@ -36,15 +36,15 @@ use std::{
     path::PathBuf,
     time::{Duration, Instant},
 };
-use windows::Win32::Foundation::HWND;
+use windows::Win32::{Foundation::HWND, UI::HiDpi::GetDpiForSystem};
 use winit::{
     application::ApplicationHandler,
     dpi::{LogicalPosition, LogicalSize, PhysicalPosition, PhysicalSize},
     event::{ElementState, MouseButton, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
-    platform::windows::WindowAttributesExtWindows,
+    platform::windows::{IconExtWindows, WindowAttributesExtWindows},
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
-    window::{Fullscreen, Window, WindowId, WindowLevel},
+    window::{Fullscreen, Icon, Window, WindowId, WindowLevel},
 };
 
 /// News from other threads and from Windows.
@@ -190,6 +190,12 @@ fn main() {
     keep::finish();
 }
 
+/// The icon that build.rs puts into the program, sharp also on a screen that shows everything larger.
+fn icon(size: u32) -> Option<Icon> {
+    let size = size * unsafe { GetDpiForSystem() } / 96;
+    Icon::from_resource(1, Some(PhysicalSize::new(size, size))).ok()
+}
+
 fn handle(w: &Window) -> Option<HWND> {
     match w.window_handle().ok()?.as_raw() {
         RawWindowHandle::Win32(h) => Some(HWND(h.hwnd.get() as _)),
@@ -203,6 +209,9 @@ impl Main {
         let look = Window::default_attributes()
             .with_title("Swoop Player")
             .with_class_name("SwoopPlayer")
+            // The large one is for the taskbar.
+            .with_window_icon(icon(16))
+            .with_taskbar_icon(icon(32))
             .with_inner_size(LogicalSize::new(w, h))
             .with_min_inner_size(LogicalSize::new(560, 380))
             .with_visible(false);
