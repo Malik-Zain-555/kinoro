@@ -275,7 +275,7 @@ mod tests {
             let told = ffmpeg::tell(&video).unwrap();
             assert!(told.contains(words) && told.contains("Mine") && (words == "webvtt" || told.contains("Made by Swoop Player")), "{told}");
             assert_eq!(video.metadata().unwrap().modified().unwrap(), old);
-            assert!(ffmpeg::subtitles(&video, 0).unwrap().contains("Hello\nyou"));
+            assert_eq!(crate::subs::parse(&ffmpeg::subtitles(&video, 0).unwrap())[0].text, "Hello\nyou");
         }
         std::fs::remove_dir_all(d).unwrap();
     }
