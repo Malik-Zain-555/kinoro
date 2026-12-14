@@ -26,12 +26,18 @@ jobs:
           tools="$(cygpath "$LOCALAPPDATA")/Swoop/tools"
           mkdir -p "$tools"
           curl -fsSL https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-win32-x64.gz | gunzip > "$tools/ffmpeg.exe"
-      - run: cargo test -- --test-threads 2
+      - run: cargo test --workspace --locked -- --test-threads 2
       - run: node --test stats/*.test.mjs
       - run: |
-          cargo build --release
+          cargo build --release --locked -p swoop-speech
+          # The player accepts only this very file.
+          export SWOOP_SPEECH_HASH="$(sha256sum target/release/SwoopSpeech.exe | cut -d' ' -f1)"
+          cargo build --release --locked
+          grep -q "$SWOOP_SPEECH_HASH" target/release/SwoopPlayer.exe
+          ! target/release/SwoopSpeech.exe --model none --ffmpeg none --file none --length 1 < <(sleep 5) > speech.txt
+          grep '^fail' speech.txt
           mkdir out shots
-          cp target/release/SwoopPlayer.exe packaging/install.ps1 out/
+          cp target/release/SwoopPlayer.exe target/release/SwoopSpeech.exe packaging/install.ps1 out/
           cp -R out served
           cd served && sha256sum * > ../sums && mv ../sums SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Try the player

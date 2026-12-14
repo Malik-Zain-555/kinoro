@@ -3,6 +3,7 @@
 use crate::{
     ffmpeg,
     gpu::Gpu,
+    keep,
     library::{self, Library, Pic},
     net::{self, News},
     paint::{self, Painter},
@@ -10,6 +11,7 @@ use crate::{
     player::{is_song, Event, Player},
     queue::Queue,
     settings::{Playlist, Settings},
+    speech::{Making, Stage},
     subs::{self, Line},
     widgets::{self, clock},
     win, Told,
@@ -63,11 +65,17 @@ pub enum Source {
     Beside(PathBuf),
     /// Number among the subtitles in the file.
     Inside(usize),
+    /// Being made right now.
+    Made,
 }
 
 pub struct Subtitle {
     pub name: String,
     pub source: Source,
+}
+
+fn being_made() -> Subtitle {
+    Subtitle { name: "English, being made".into(), source: Source::Made }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -119,6 +127,11 @@ pub struct App {
     lines: Vec<Line>,
     pub delay: f64,
     pub words: Vec<Line>,
+    pub making: Option<Making>,
+    /// Asking before the big download.
+    pub asking: bool,
+    /// The place the maker of subtitles knows about.
+    told_place: f64,
     found: Arc<Mutex<Found>>,
     pub full: bool,
     pub mini: bool,
@@ -178,6 +191,9 @@ impl App {
             lines: vec![],
             delay: 0.0,
             words: vec![],
+            making: None,
+            asking: false,
+            told_place: 0.0,
             found: Arc::default(),
             full: false,
             mini: false,
@@ -278,7 +294,7 @@ impl App {
     fn now_playing(&mut self, path: PathBuf) {
         self.number += 1;
         (self.over, self.part, self.delay, self.has_preview, self.preview_at) = (false, (None, None), 0.0, false, None);
-        (self.subtitles, self.chosen, self.lines, self.words) = (vec![], None, vec![], vec![]);
+        (self.subtitles, self.chosen, self.lines, self.words, self.asking) = (vec![], None, vec![], vec![], false);
         let known = self.lib.items().iter().find(|i| i.path == path).cloned();
         let i = known.unwrap_or_else(|| library::read(path.clone(), 0, 0));
         (self.title, self.artist) = (i.title, i.artist);
@@ -290,6 +306,7 @@ impl App {
                 let words = subs::lyrics(&library::words_of(&p));
                 found.lock().unwrap().words.push((number, words));
             } else {
+                keep::clean(&p);
                 let mut all: Vec<Subtitle> = subs::beside(&p)
                     .into_iter()
                     .map(|(l, p)| Subtitle { name: if l.is_empty() { "File next to the video".into() } else { win::language(&l) }, source: Source::Beside(p) })
@@ -435,12 +452,17 @@ impl App {
         self.lines.clear();
         self.change(|s| s.subtitles = n.is_some());
         let Some(source) = n.and_then(|n| self.subtitles.get(n)).map(|s| s.source.clone()) else { return };
+        if source == Source::Made {
+            self.lines = self.making.as_ref().map(Making::lines).unwrap_or_default();
+            return;
+        }
         let Some(video) = self.current.clone() else { return };
         let (found, wake, number) = (self.found.clone(), self.wake.clone(), self.number);
         std::thread::spawn(move || {
             let lines = match source {
                 Source::Beside(p) => subs::read(&p),
                 Source::Inside(n) => ffmpeg::subtitles(&video, n).map(|t| subs::parse(&t)).unwrap_or_default(),
+                Source::Made => return,
             };
             found.lock().unwrap().lines.push((number, lines));
             wake();
@@ -455,7 +477,7 @@ impl App {
 
     fn next_subtitle(&mut self) {
         if self.subtitles.is_empty() {
-            return self.say("This video has no subtitles");
+            return self.say("This video has no subtitles. The button for them can make some");
         }
         let next = match self.chosen {
             None => Some(0),
@@ -463,6 +485,73 @@ impl App {
         };
         self.choose_subtitle(next);
         self.say(next.map_or("No subtitles".into(), |n| format!("Subtitles: {}", self.subtitles[n].name)));
+    }
+
+    /// Whether making English ones is worth offering.
+    pub fn could_make_subtitles(&self) -> bool {
+        self.making.is_none() && !self.player.info().tracks.is_empty() && !self.subtitles.iter().any(|s| s.name.starts_with("English"))
+    }
+
+    pub fn make_subtitles(&mut self) {
+        let (i, Some(file)) = (self.player.info(), self.current.clone()) else { return };
+        // The chosen sound, unless only another one is English.
+        let english = |t: &crate::media::Track| ["en", "eng"].contains(&t.language.as_str());
+        let chosen = i.tracks.get(i.track).is_some_and(|t| english(t) || t.language.is_empty() || t.language == "und");
+        let track = if chosen { i.track } else { i.tracks.iter().position(english).unwrap_or(i.track) };
+        self.told_place = self.player.position();
+        self.making = Some(Making::start(&file, track, self.told_place, i.duration, self.wake.clone()));
+        self.asking = false;
+        self.subtitles.push(being_made());
+        self.choose_subtitle(Some(self.subtitles.len() - 1));
+        self.say("Making English subtitles. Keep Swoop Player open until they are ready");
+    }
+
+    /// Whether the subtitles are for the video that is open.
+    pub fn making_for_this(&self) -> bool {
+        self.making.as_ref().is_some_and(|m| Some(&m.file) == self.current.as_ref())
+    }
+
+    fn shows_made(&self) -> bool {
+        self.chosen.and_then(|n| self.subtitles.get(n)).is_some_and(|s| s.source == Source::Made)
+    }
+
+    pub fn stop_making(&mut self) {
+        self.making = None;
+        let Some(n) = self.subtitles.iter().position(|s| s.source == Source::Made) else { return };
+        self.subtitles.remove(n);
+        match self.chosen {
+            Some(c) if c == n => (self.chosen, self.lines) = (None, vec![]),
+            Some(c) if c > n => self.chosen = Some(c - 1),
+            _ => {}
+        }
+    }
+
+    fn follow_making(&mut self) {
+        let (here, at) = (self.making_for_this(), self.player.position());
+        let shown = here && self.shows_made();
+        let Some(m) = &self.making else { return };
+        if here && (at - self.told_place).abs() > 3.0 {
+            self.told_place = at;
+            m.go_to(at);
+        }
+        if let Some(l) = shown.then(|| m.new_lines()).flatten() {
+            self.lines = l;
+        }
+        match m.stage() {
+            Stage::Done(srt) => {
+                if let Some(s) = self.subtitles.iter_mut().find(|s| s.source == Source::Made) {
+                    (s.name, s.source) = ("English".into(), Source::Beside(srt));
+                }
+                let name = self.name_of(&m.file);
+                self.making = None;
+                self.say(if here { "The English subtitles are ready".into() } else { format!("The English subtitles for {name} are ready") });
+            }
+            Stage::Failed(why) => {
+                self.stop_making();
+                self.say(why);
+            }
+            _ => {}
+        }
     }
 
     pub fn set_delay(&mut self, d: f64) {
@@ -548,6 +637,7 @@ impl App {
             }
         }
         self.take_found();
+        self.follow_making();
         let counted = self.news.lock().unwrap().counted.take();
         if counted.is_some() {
             self.change(|s| s.last_counted = counted);
@@ -617,8 +707,14 @@ impl App {
         let f = std::mem::take(&mut *self.found.lock().unwrap());
         let now = self.number;
         for (_, all) in f.subtitles.into_iter().filter(|(n, _)| *n == now) {
+            let made = self.shows_made();
             self.subtitles = all;
-            if self.settings.subtitles && !self.subtitles.is_empty() {
+            if self.making_for_this() {
+                self.subtitles.push(being_made());
+            }
+            if made {
+                self.chosen = Some(self.subtitles.len() - 1);
+            } else if self.settings.subtitles && !self.subtitles.is_empty() {
                 self.choose_subtitle(Some(0));
             }
         }

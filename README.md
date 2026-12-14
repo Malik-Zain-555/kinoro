@@ -31,6 +31,8 @@ To open all your videos with it: Settings in Swoop Player, "Open videos and song
   picture, repeating a part, dubs, subtitles with size and delay, screenshots, a mini player, and going on where you stopped.
 * **Music:** songs by artist, album and playlist, search, queue, no gaps between songs, equalizer, even volume, lyrics, sleep timer, media
   keys. It plays on when you close the window.
+* **English subtitles for videos that have none,** made from what is said, without the internet. Lines appear while you watch, and in the
+  end they are put into the video. See [below](#subtitles).
 * **Opens** what Windows can open, and the rest through [ffmpeg](https://ffmpeg.org), which it gets by itself if you don't have it.
 
 | Key | | Key | |
@@ -42,6 +44,19 @@ To open all your videos with it: Settings in Swoop Player, "Open videos and song
 | [ ], Backspace | speed, normal speed | B | repeat a part |
 | N, P | next, previous | S, Z | save the picture, fill the window |
 | 0 to 9 | jump to a tenth | Ctrl+O, Ctrl+F | open, search |
+
+## Subtitles
+
+The subtitle button, "Make English subtitles". The first time it asks before it downloads 730 MB. After that nothing leaves your computer.
+It starts where you are in the video, the first lines come within seconds, and on a laptop (Intel i5-1235U) an hour takes about 5 minutes.
+In a talk, about 2 or 3 of 100 words are wrong. Shouts and noisy scenes are harder, and only English works for now.
+
+The finished lines go into MP4, MKV, WebM and MOV files, without touching picture and sound. Where that is not safe they are saved next to
+the video as `.en.srt`. Settings can remove the download again.
+
+The speech model is [Parakeet TDT 0.6b v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) by NVIDIA,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [made smaller](https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf)
+to 8 bits by Handy Computer. It runs in [wavo](https://github.com/vladkens/wavo), which is written in Rust.
 
 ## How fast
 
@@ -59,15 +74,16 @@ Both let the graphics chip decode, so while a video plays they are about equal. 
 
 ## Privacy
 
-No accounts and no ads. It talks to GitHub only: for ffmpeg, once and only if it is missing, and for new versions. To show how many people
+No accounts and no ads. It talks to GitHub: for ffmpeg, once and only if it is missing, and for new versions. If you ask for English
+subtitles, it gets what makes them once from GitHub and Hugging Face. To show how many people
 use it, it fetches a tiny file once a day, which counts your system and has no id. It tells you before the first time, and Settings can turn
 it off. See [stats](stats/README.md).
 
 ## Build
 
 ```
-cargo build --release      # target/release/SwoopPlayer.exe
-cargo test                 # needs ffmpeg
+cargo build --release --workspace      # target/release/SwoopPlayer.exe and SwoopSpeech.exe
+cargo test --workspace                 # needs ffmpeg
 ```
 
 ```
@@ -75,6 +91,7 @@ src/media.rs    files: Media Foundation, and ffmpeg.rs for what it can't open
 src/player.rs   threads, time, seeking; dsp.rs speed and equalizer; output.rs the sound card
 src/paint.rs    Direct3D 11, with the shaders in paint.hlsl
 src/app.rs      what plays; watch.rs and home.rs the two screens; library.rs, queue.rs, subs.rs
+src/speech.rs   gets and runs speech/, the program that makes subtitles; keep.rs puts them into the video
 packaging/  site/  stats/    installer, download page, counting users
 docs/           the design, and what comes next
 ```

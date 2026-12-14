@@ -228,6 +228,25 @@ impl MediaKeys {
     }
 }
 
+/// Let a program end together with this one, however this one ends.
+pub fn tie(child: &std::process::Child) {
+    use std::{os::windows::io::AsRawHandle, sync::OnceLock};
+    use windows::Win32::{Foundation::HANDLE, System::JobObjects::*};
+    static JOB: OnceLock<Option<isize>> = OnceLock::new();
+    let job = JOB.get_or_init(|| unsafe {
+        let job = CreateJobObjectW(None, None).ok()?;
+        let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let size = size_of_val(&limits) as u32;
+        SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits as *const _ as _, size).ok()?;
+        // Windows closes it with this program.
+        Some(job.0 as isize)
+    });
+    if let Some(job) = job {
+        let _ = unsafe { AssignProcessToJobObject(HANDLE(*job as _), HANDLE(child.as_raw_handle())) };
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

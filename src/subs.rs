@@ -56,6 +56,14 @@ pub fn parse(text: &str) -> Vec<Line> {
     all
 }
 
+pub fn to_srt(all: &[Line]) -> String {
+    let time = |t: f64| {
+        let ms = (t * 1000.0).round() as u64;
+        format!("{:02}:{:02}:{:02},{:03}", ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000)
+    };
+    all.iter().enumerate().map(|(i, l)| format!("{}\n{} --> {}\n{}\n\n", i + 1, time(l.from), time(l.to), l.text)).collect()
+}
+
 /// What is said at this time. Usually one line, but sometimes two people talk.
 pub fn at(all: &[Line], t: f64) -> String {
     let end = all.partition_point(|l| l.from <= t);
@@ -140,6 +148,13 @@ mod tests {
         assert_eq!(vtt, [Line { from: 1.0, to: 2.0, text: "Hi".into() }]);
         assert_eq!(parse("1\n0:0:1,0 --> 0:0:2,0\na\n2\n0:0:2,0 --> 0:0:3,0\nb").len(), 2);
         assert!(parse("nonsense --> more\n-->").is_empty());
+    }
+
+    #[test]
+    fn what_is_written_is_read_the_same() {
+        let all = [Line { from: 0.0, to: 1.5, text: "One\ntwo".into() }, Line { from: 3723.25, to: 3725.0, text: "3 < 4".into() }];
+        assert!(to_srt(&all).contains("01:02:03,250 --> 01:02:05,000"));
+        assert_eq!(parse(&to_srt(&all)), all);
     }
 
     #[test]

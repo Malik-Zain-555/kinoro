@@ -1,22 +1,26 @@
-//! The three things the player asks the internet for: ffmpeg, once and only if the computer does not have it; whether
-//! there is a new version; and, if the user agrees, to be counted. The last two at most once a day.
+//! What the player asks the internet for: ffmpeg, once and only if the computer does not have it; what makes
+//! subtitles, once and only if the user asks for it; whether there is a new version; and, if the user agrees, to be
+//! counted. The last two at most once a day.
 //!
 //! Counting works without any identifier. A copy fetches a tiny file that stands for "first time today", and others
 //! for "first time this week" and "this month" when that is so. GitHub counts how often each was fetched, which
 //! gives daily, weekly and monthly users, and nobody can tell which reports came from the same computer.
 
-use crate::{ffmpeg, settings::Settings};
+use crate::{ffmpeg, settings::Settings, win};
 use sha2::{Digest, Sha256};
 use std::{
     io::Read,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, Ordering::Relaxed},
+        Arc, Mutex,
+    },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-/// "owner/name" on GitHub, set when building. Without it nothing is ever asked, except for ffmpeg.
+/// "owner/name" on GitHub, set when building. Without it only the two downloads are ever asked for.
 const REPO: Option<&str> = option_env!("SWOOP_PLAYER_REPO");
 /// The same file Swoop uses. It never changes, so what it has to look like is known here.
 const FFMPEG: &str = "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-win32-x64.gz";
@@ -127,6 +131,72 @@ pub fn start(news: Arc<Mutex<News>>, settings: impl Fn() -> Settings + Send + 's
     });
 }
 
+/// The address of a file that belongs to this version.
+pub fn of_this_version(file: &str) -> Option<String> {
+    let repo = REPO.filter(|r| !r.is_empty())?;
+    Some(format!("https://github.com/{repo}/releases/download/v{}/{file}", env!("CARGO_PKG_VERSION")))
+}
+
+/// Where a download is until it is complete.
+pub fn unfinished(to: &Path) -> PathBuf {
+    to.with_extension("download")
+}
+
+pub fn hash(p: &Path) -> std::io::Result<String> {
+    let (mut f, mut h, mut part) = (std::fs::File::open(p)?, Sha256::new(), vec![0; 1 << 20]);
+    loop {
+        match f.read(&mut part)? {
+            0 => return Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect()),
+            n => h.update(&part[..n]),
+        }
+    }
+}
+
+/// A download that can be stopped. What has arrived stays, and the next try goes on from there. The file appears only
+/// when it has the right hash. `size` is 0 if it is not known.
+pub fn fetch(url: &str, size: u64, want: &str, to: &Path, stop: &AtomicBool, progress: &dyn Fn(f32)) -> Result<(), String> {
+    // After a stop and a new start, the old one may need a moment to let go of the file.
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap();
+    let part = unfinished(to);
+    std::fs::create_dir_all(to.parent().ok_or("no folder")?).map_err(|e| e.to_string())?;
+    let have = || part.metadata().map_or(0, |m| m.len());
+    // A connection that breaks is taken up again, as long as something arrives.
+    let mut before = None;
+    while (size == 0 || have() < size) && before != Some(have()) {
+        before = Some(have());
+        // It may take hours, but not a minute without anything.
+        let mut c = curl().args(["--speed-time", "60", "--speed-limit", "100", "-C", "-", "-o"]).arg(&part).arg(url).spawn().map_err(|e| e.to_string())?;
+        win::tie(&c);
+        let done = loop {
+            if let Some(s) = c.try_wait().map_err(|e| e.to_string())? {
+                break s.success();
+            }
+            if stop.load(Relaxed) {
+                let _ = c.kill();
+                let _ = c.wait();
+                return Err("Stopped".into());
+            }
+            std::thread::sleep(Duration::from_millis(300));
+            progress((have() as f32 / size.max(1) as f32).min(0.99));
+        };
+        if done {
+            break;
+        }
+    }
+    if have() == 0 {
+        return Err("The download did not work. Is there an internet connection?".into());
+    }
+    if have() < size {
+        return Err("The download was interrupted. Try again, it goes on from there".into());
+    }
+    if hash(&part).map_err(|e| e.to_string())? == want {
+        return std::fs::rename(&part, to).map_err(|e| e.to_string());
+    }
+    let _ = std::fs::remove_file(&part);
+    Err("The download arrived damaged. Try again".into())
+}
+
 fn get_ffmpeg(news: &Mutex<News>, wake: &dyn Fn()) -> Result<(), String> {
     let folder = dirs::data_local_dir().ok_or("no folder")?.join("Swoop").join("tools");
     let part = folder.join(format!("ffmpeg.{}.download", std::process::id()));
@@ -134,6 +204,7 @@ fn get_ffmpeg(news: &Mutex<News>, wake: &dyn Fn()) -> Result<(), String> {
     news.lock().unwrap().getting = Some(0.0);
     wake();
     let mut c = curl().arg("-o").arg(&part).arg(FFMPEG).spawn().map_err(|e| e.to_string())?;
+    win::tie(&c);
     let done = loop {
         if let Some(s) = c.try_wait().map_err(|e| e.to_string())? {
             break s.success();

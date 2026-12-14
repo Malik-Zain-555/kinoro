@@ -107,6 +107,13 @@ impl App {
                 self.change(|s| (s.be_counted, s.count_notice_seen) = (on, true));
             }
         }
+        if self.making.is_none() && crate::speech::is_here() {
+            let help = "Frees 730 MB. The subtitles you have made stay.";
+            if ui.button("Remove what makes English subtitles").on_hover_text(help).clicked() {
+                crate::speech::remove();
+                self.say("Removed");
+            }
+        }
         ui.label(RichText::new(format!("Swoop Player {}", env!("CARGO_PKG_VERSION"))).color(MUTED).size(13.0));
     }
 

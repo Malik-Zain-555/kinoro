@@ -10,6 +10,7 @@ mod fonts;
 mod gpu;
 mod home;
 mod install;
+mod keep;
 mod library;
 mod media;
 mod net;
@@ -20,6 +21,7 @@ mod player;
 mod queue;
 mod script;
 mod settings;
+mod speech;
 mod subs;
 mod watch;
 mod widgets;
@@ -175,6 +177,9 @@ fn main() {
     let _ = events.run_app(&mut main);
     main.app.remember();
     main.app.save();
+    // With the player the video is closed, and can get its subtitles.
+    drop(main);
+    keep::finish();
 }
 
 fn handle(w: &Window) -> Option<HWND> {

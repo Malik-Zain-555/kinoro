@@ -7,6 +7,7 @@ use crate::{
     media::Look,
     paint::{quad, MAIN, PREVIEW},
     queue::Repeat,
+    speech::Stage,
     widgets::*,
 };
 use egui::{
@@ -271,6 +272,7 @@ impl App {
         if ui.button("Add a file").clicked() {
             self.add_subtitle_file();
         }
+        self.make_menu(ui);
         ui.separator();
         ui.horizontal(|ui| {
             ui.label(RichText::new("Size").color(MUTED));
@@ -289,6 +291,47 @@ impl App {
                 self.set_delay(self.delay + 0.1);
             }
         });
+    }
+
+    /// Subtitles from what is said.
+    fn make_menu(&mut self, ui: &mut Ui) {
+        if let Some(m) = &self.making {
+            let what = if self.making_for_this() { "Making English subtitles".into() } else { format!("Making subtitles for {}", self.name_of(&m.file)) };
+            let (text, part) = match m.stage() {
+                Stage::Getting(p) => ("Downloading what makes them".into(), p),
+                Stage::Working(p) => (what, p),
+                _ => ("Starting".into(), 0.0),
+            };
+            ui.separator();
+            ui.horizontal(|ui| ui.add(egui::Label::new(readable(&text)).truncate()));
+            ui.horizontal(|ui| {
+                ui.add(egui::ProgressBar::new(part).desired_width(110.0).desired_height(6.0).fill(ACCENT));
+                ui.label(format!("{:.0} %", part * 100.0));
+                if ui.button("Stop").clicked() {
+                    self.stop_making();
+                }
+            });
+        } else if self.asking {
+            ui.separator();
+            for row in ["This needs a download of 730 MB, only once.", "After that it works without the internet, and", "nothing you watch leaves this computer."] {
+                ui.horizontal(|ui| ui.add(egui::Label::new(row).extend()));
+            }
+            ui.horizontal(|ui| {
+                let yes = egui::Button::new(RichText::new("Download").color(GROUND)).fill(ACCENT).corner_radius(8).min_size(vec2(96.0, 28.0));
+                if ui.add(yes).clicked() {
+                    self.make_subtitles();
+                }
+                if ui.button("Not now").clicked() {
+                    self.asking = false;
+                }
+            });
+        } else if self.could_make_subtitles() && ui.button("Make English subtitles").on_hover_text("From what is said in English").clicked() {
+            if crate::speech::is_here() {
+                self.make_subtitles();
+            } else {
+                self.asking = true;
+            }
+        }
     }
 
     fn more_menu(&mut self, ui: &mut Ui) -> bool {

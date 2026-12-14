@@ -176,6 +176,9 @@ pub fn uninstall(quiet: bool) {
         let _ = Settings::path().map(|p| std::fs::remove_file(p.with_file_name(name)));
     }
     let _ = Settings::path().and_then(|p| Some(std::fs::remove_dir(p.parent()?))); // only if nothing else is in it
+    if !Settings::is_separate() {
+        crate::speech::remove();
+    }
     // ffmpeg is shared with Swoop, and stays for it.
     // A program cannot delete itself, so a command does it a moment later. Only the two files that are ours
     // go, and then the folder if it is empty.

@@ -17,7 +17,7 @@ After a download nobody should need another app. It has to feel faster than Wind
 - Done only when measured against Windows Media Player on the same PC: time to open, seek, processor, memory.
 
 ## Not now
-- Offline English subtitles: the next project, with its own design. It needs a speed test of several models first.
+- Offline English subtitles came second, see [subtitles.md](subtitles.md).
 - macOS and Linux: Swoop keeps opening the system's player there.
 - Picked for later: 1 subtitles in other languages, 7 play while downloading, 8 skip sponsors, 17 smart playlists,
   18 follow channels, 21 find duplicates, 22 send files to the phone.

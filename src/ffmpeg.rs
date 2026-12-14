@@ -23,7 +23,7 @@ pub fn find() -> Option<PathBuf> {
     folders.into_iter().map(|f| f.join("ffmpeg.exe")).find(|f| f.is_file())
 }
 
-fn command() -> Result<Command, String> {
+pub fn command() -> Result<Command, String> {
     let exe = find().ok_or("Windows cannot open this kind of file. With ffmpeg or Swoop installed it works")?;
     let mut c = Command::new(exe);
     c.args(["-hide_banner", "-nostdin"]).creation_flags(NO_WINDOW).stdin(Stdio::null());
@@ -40,17 +40,21 @@ pub struct Probe {
     pub subtitles: Vec<(usize, Track)>,
 }
 
-pub fn probe(path: &Path) -> Result<Probe, String> {
+/// What ffmpeg prints about a file.
+pub fn tell(path: &Path) -> Result<String, String> {
     let out = command()?.arg("-i").arg(path).output().map_err(|e| e.to_string())?;
-    let p = read_probe(&String::from_utf8_lossy(&out.stderr));
+    Ok(String::from_utf8_lossy(&out.stderr).into_owned())
+}
+
+pub fn probe(path: &Path) -> Result<Probe, String> {
+    let p = read_probe(&tell(path)?);
     if p.video.is_none() && p.audio.is_empty() {
         return Err("This file is damaged, or it is not a video or a song".into());
     }
     Ok(p)
 }
 
-/// What ffmpeg prints about a file.
-fn read_probe(text: &str) -> Probe {
+pub fn read_probe(text: &str) -> Probe {
     let mut p = Probe::default();
     let mut subtitles = 0;
     // Which list the name in the lines below belongs to.
