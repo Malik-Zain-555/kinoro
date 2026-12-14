@@ -1,4 +1,4 @@
-//! Swoop Player is one file that installs itself: into the user's own programs folder, with a Start menu entry, an
+//! Kinoro is one file that installs itself: into the user's own programs folder, with a Start menu entry, an
 //! entry in the list of installed apps, and as a choice for "Open with". No administrator is needed.
 
 use crate::{
@@ -24,20 +24,22 @@ use windows::{
 };
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-const APPS: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SwoopPlayer";
-/// Makes "swoopplayer" work in the Run dialog, and tells Swoop where this is.
-const RUN_NAME: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\SwoopPlayer.exe";
-const ABOUT: &str = "Software\\SwoopPlayer";
+const APPS: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Kinoro";
+/// Makes "kinoro" work in the Run dialog, and tells Swoop where this is.
+const RUN_NAME: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\Kinoro.exe";
+/// Swoop up to 0.6.1 knows only this name.
+const OLD_RUN_NAME: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\SwoopPlayer.exe";
+const ABOUT: &str = "Software\\Kinoro";
 const CHOICES: PCWSTR = w!("Software\\RegisteredApplications");
-const VIDEO: &str = "SwoopPlayer.Video";
-const SONG: &str = "SwoopPlayer.Song";
+const VIDEO: &str = "Kinoro.Video";
+const SONG: &str = "Kinoro.Song";
 
 fn folder() -> Option<PathBuf> {
-    Some(dirs::data_local_dir()?.join("Programs").join("Swoop Player"))
+    Some(dirs::data_local_dir()?.join("Programs").join("Kinoro"))
 }
 
 fn shortcut() -> Option<PathBuf> {
-    Some(dirs::config_dir()?.join("Microsoft/Windows/Start Menu/Programs/Swoop Player.lnk"))
+    Some(dirs::config_dir()?.join("Microsoft/Windows/Start Menu/Programs/Kinoro.lnk"))
 }
 
 fn here() -> Option<PathBuf> {
@@ -74,7 +76,7 @@ pub fn is_update() -> bool {
 }
 
 pub fn is_installed() -> bool {
-    from_store() || folder().is_some_and(|f| f.join("SwoopPlayer.exe").is_file())
+    from_store() || folder().is_some_and(|f| f.join("Kinoro.exe").is_file())
 }
 
 fn set(key: &str, name: PCWSTR, value: &str) -> io::Result<()> {
@@ -103,16 +105,32 @@ fn offer_for_files(exe: &str) -> io::Result<()> {
         set(&format!("{key}\\shell\\open\\command"), PCWSTR::null(), &format!("\"{exe}\" \"%1\""))?;
     }
     let about = format!("{ABOUT}\\Capabilities");
-    set(&about, w!("ApplicationName"), "Swoop Player")?;
+    set(&about, w!("ApplicationName"), "Kinoro")?;
     set(&about, w!("ApplicationDescription"), "Plays videos and music")?;
     for kind in kinds() {
         let id = if SONGS.contains(&kind) { SONG } else { VIDEO };
         set(&format!("{about}\\FileAssociations"), PCWSTR(HSTRING::from(format!(".{kind}")).as_ptr()), id)?;
         set(&format!("Software\\Classes\\.{kind}\\OpenWithProgids"), PCWSTR(HSTRING::from(id).as_ptr()), "")?;
     }
-    set("Software\\RegisteredApplications", w!("Swoop Player"), &about)?;
+    set("Software\\RegisteredApplications", w!("Kinoro"), &about)?;
     unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
     Ok(())
+}
+
+/// Until 0.1.0 Kinoro was called Swoop Player. Remove that one, after its settings have come along.
+fn remove_old_name() {
+    let Some(old) = dirs::data_local_dir().map(|d| d.join("Programs").join("Swoop Player").join("SwoopPlayer.exe")) else { return };
+    // Tests have settings of their own, which the old one would not look at.
+    if Settings::is_separate() || !old.is_file() {
+        return;
+    }
+    let _ = Settings::load();
+    if let Ok(mut c) = std::process::Command::new(&old).args(["--uninstall", "--quiet"]).spawn() {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        while matches!(c.try_wait(), Ok(None)) && std::time::Instant::now() < until {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    }
 }
 
 /// Copy this file to the programs folder and tell Windows about it. Returns the installed file.
@@ -120,12 +138,13 @@ pub fn install() -> io::Result<PathBuf> {
     if from_store() {
         return Err(io::Error::other("the Microsoft Store has installed it"));
     }
+    remove_old_name();
     let (from, to) = (here().ok_or(io::ErrorKind::NotFound)?, folder().ok_or(io::ErrorKind::NotFound)?);
     std::fs::create_dir_all(&to)?;
-    let exe = to.join("SwoopPlayer.exe");
+    let exe = to.join("Kinoro.exe");
     if from != exe {
         // A running program can be renamed, but not replaced.
-        let old = to.join("SwoopPlayer.old.exe");
+        let old = to.join("Kinoro.old.exe");
         let _ = std::fs::remove_file(&old);
         if exe.exists() {
             std::fs::rename(&exe, &old)?;
@@ -137,7 +156,7 @@ pub fn install() -> io::Result<PathBuf> {
     let path = exe.display().to_string();
     let size = exe.metadata().map_or(0, |m| m.len() / 1024) as u32;
     for (name, value) in [
-        (w!("DisplayName"), "Swoop Player".to_string()),
+        (w!("DisplayName"), "Kinoro".to_string()),
         (w!("DisplayVersion"), VERSION.into()),
         (w!("Publisher"), "Swoop".into()),
         (w!("DisplayIcon"), path.clone()),
@@ -151,6 +170,7 @@ pub fn install() -> io::Result<PathBuf> {
         let _ = unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(APPS), name, REG_DWORD.0, Some(&value as *const u32 as _), 4) };
     }
     set(RUN_NAME, PCWSTR::null(), &path)?;
+    set(OLD_RUN_NAME, PCWSTR::null(), &path)?;
     offer_for_files(&path)?;
     Ok(exe)
 }
@@ -167,8 +187,8 @@ pub fn uninstall(quiet: bool) {
     }
     let sure = quiet
         || rfd::MessageDialog::new()
-            .set_title("Uninstall Swoop Player")
-            .set_description("Remove Swoop Player from this computer? Your videos and songs stay.")
+            .set_title("Uninstall Kinoro")
+            .set_description("Remove Kinoro from this computer? Your videos and songs stay.")
             .set_buttons(rfd::MessageButtons::YesNo)
             .show()
             == rfd::MessageDialogResult::Yes;
@@ -180,7 +200,7 @@ pub fn uninstall(quiet: bool) {
     }
     let _ = shortcut().map(std::fs::remove_file);
     let classes = [VIDEO, SONG].map(|id| format!("Software\\Classes\\{id}"));
-    for key in [APPS, RUN_NAME, ABOUT].into_iter().chain(classes.iter().map(String::as_str)) {
+    for key in [APPS, RUN_NAME, OLD_RUN_NAME, ABOUT].into_iter().chain(classes.iter().map(String::as_str)) {
         let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(key)) };
     }
     for kind in kinds() {
@@ -189,7 +209,7 @@ pub fn uninstall(quiet: bool) {
         let _ = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, &key, &HSTRING::from(id)) };
     }
     unsafe {
-        let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, CHOICES, w!("Swoop Player"));
+        let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, CHOICES, w!("Kinoro"));
         SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None);
     }
     for name in ["settings.json", "library.json"] {
@@ -205,14 +225,14 @@ pub fn uninstall(quiet: bool) {
     if let Some(f) = folder().filter(|_| is_installed_copy()) {
         use std::os::windows::process::CommandExt;
         let f = f.display();
-        let line = format!("/d /c ping -n 3 127.0.0.1 >nul & del \"{f}\\SwoopPlayer.exe\" \"{f}\\SwoopPlayer.old.exe\" & rmdir \"{f}\"");
+        let line = format!("/d /c ping -n 3 127.0.0.1 >nul & del \"{f}\\Kinoro.exe\" \"{f}\\Kinoro.old.exe\" & rmdir \"{f}\"");
         let _ = std::process::Command::new("cmd").raw_arg(line).current_dir(std::env::temp_dir()).creation_flags(0x0800_0000).spawn();
     }
 }
 
 /// The page of Windows where the user chooses which program opens what.
 pub fn choose_default() {
-    let mut page = "ms-settings:defaultapps?registeredAppUser=Swoop%20Player".to_string();
+    let mut page = "ms-settings:defaultapps?registeredAppUser=Kinoro".to_string();
     if from_store() {
         let (mut buf, mut n) = ([0u16; 256], 256);
         if unsafe { GetCurrentApplicationUserModelId(&mut n, Some(PWSTR(buf.as_mut_ptr()))) }.is_ok() {

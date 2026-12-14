@@ -22,25 +22,25 @@ Add-AppxPackage $signed
 $app = Get-AppxPackage $id.name
 if (-not $app) { throw 'not installed' }
 "installed: $($app.PackageFullName)"
-foreach ($f in 'SwoopPlayer.exe', 'SwoopSpeech.exe', 'ffmpeg.exe', 'licenses\ffmpeg.txt') {
+foreach ($f in 'Kinoro.exe', 'KinoroSpeech.exe', 'ffmpeg.exe', 'licenses\ffmpeg.txt') {
     if (-not (Test-Path (Join-Path $app.InstallLocation $f))) { throw "$f is missing" }
 }
 
-$alias = "$env:LOCALAPPDATA\Microsoft\WindowsApps\SwoopPlayer.exe"
+$alias = "$env:LOCALAPPDATA\Microsoft\WindowsApps\Kinoro.exe"
 if (-not (Test-Path $alias)) { throw 'it cannot be started by its name' }
 $shot = $Shots -replace '\\', '/'
-$env:SWOOP_PLAYER_NOTES = '1'
-$env:SWOOP_PLAYER_SETTINGS = "$env:RUNNER_TEMP\store.json"
-'{"volume":0,"folders":[],"size":[1100,700]}' | Set-Content -Encoding ascii $env:SWOOP_PLAYER_SETTINGS
-$env:SWOOP_PLAYER_TRY = "wait 8; print; shot $shot/store-video.png; key Escape; wait 1; quit"
+$env:KINORO_NOTES = '1'
+$env:KINORO_SETTINGS = "$env:RUNNER_TEMP\store.json"
+'{"volume":0,"folders":[],"size":[1100,700]}' | Set-Content -Encoding ascii $env:KINORO_SETTINGS
+$env:KINORO_TRY = "wait 8; print; shot $shot/store-video.png; key Escape; wait 1; quit"
 $p = Start-Process $alias "`"$Video`"" -PassThru -RedirectStandardOutput said.txt -RedirectStandardError notes.txt
 if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'it does not end' }
 Get-Content said.txt, notes.txt
 if (-not (Select-String -Quiet 'at [1-9]' said.txt)) { throw 'it does not play' }
 if (-not (Select-String -Quiet 'from the Store: true' notes.txt)) { throw 'it does not know that it is from the Store' }
-$env:SWOOP_PLAYER_TRY = "wait 3; shot $shot/store-home.png; wait 1; quit"
+$env:KINORO_TRY = "wait 3; shot $shot/store-home.png; wait 1; quit"
 Start-Process $alias -Wait
-Remove-Item Env:SWOOP_PLAYER_*
+Remove-Item Env:KINORO_*
 
 # The check Microsoft does too. It needs a screen that not every computer has, so it only tells.
 $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"

@@ -309,7 +309,7 @@ impl App {
         let known = self.lib.items().iter().find(|i| i.path == path).cloned();
         let i = known.unwrap_or_else(|| library::read(path.clone(), 0, 0));
         (self.title, self.artist) = (i.title, i.artist);
-        self.wishes.push(Wish::Title(format!("{} - Swoop Player", self.title)));
+        self.wishes.push(Wish::Title(format!("{} - Kinoro", self.title)));
         self.wishes.push(Wish::Song(self.title.clone(), self.artist.clone()));
         let (found, wake, number, p) = (self.found.clone(), self.wake.clone(), self.number, path.clone());
         std::thread::spawn(move || {
@@ -517,7 +517,7 @@ impl App {
         self.asking = false;
         self.subtitles.push(being_made());
         self.choose_subtitle(Some(self.subtitles.len() - 1));
-        self.say("Making English subtitles. Keep Swoop Player open until they are ready");
+        self.say("Making English subtitles. Keep Kinoro open until they are ready");
     }
 
     /// Whether the subtitles are for the video that is open.
@@ -553,7 +553,7 @@ impl App {
         let big = self.getting.take().is_some_and(|g| g.part().is_some());
         self.got = true;
         match r {
-            Ok(()) if big => self.say("Swoop Player can make English subtitles now"),
+            Ok(()) if big => self.say("Kinoro can make English subtitles now"),
             Ok(()) => {}
             Err(why) => {
                 // Not again and again without a connection. The next start tries it.
@@ -798,7 +798,7 @@ impl App {
         self.remember();
         self.player.close();
         (self.current, self.watching) = (None, false);
-        self.wishes.push(Wish::Title("Swoop Player".into()));
+        self.wishes.push(Wish::Title("Kinoro".into()));
         self.wishes.push(Wish::State);
         self.leave_full();
     }
@@ -822,11 +822,11 @@ impl App {
     }
 
     pub fn take_picture(&mut self, painter: &mut Painter) {
-        let Some(folder) = dirs::picture_dir().map(|d| d.join("Swoop Player")).filter(|_| self.is_video()) else { return };
+        let Some(folder) = dirs::picture_dir().map(|d| d.join("Kinoro")).filter(|_| self.is_video()) else { return };
         let Ok(Some(i)) = painter.still(paint::MAIN, u32::MAX) else { return };
         let name = format!("{} {}.png", self.title, clock(self.player.position()).replace(':', "-"));
         let wake = self.wake.clone();
-        self.say("Picture saved in Pictures, Swoop Player");
+        self.say("Picture saved in Pictures, Kinoro");
         std::thread::spawn(move || {
             let _ = std::fs::create_dir_all(&folder);
             let _ = i.save(folder.join(name));

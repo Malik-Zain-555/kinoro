@@ -1,6 +1,6 @@
-//! Writes down what is said in a video. Swoop Player starts this, see docs/subtitles.md.
+//! Writes down what is said in a video. Kinoro starts this, see docs/subtitles.md.
 //!
-//! SwoopSpeech --model M --ffmpeg F --file V --track N --from SECONDS --length SECONDS [--cpu]
+//! KinoroSpeech --model M --ffmpeg F --file V --track N --from SECONDS --length SECONDS [--cpu]
 //!
 //! Says, with tabs between: "line from to text" (a second row after another tab), "done part", and at last "end" or
 //! "fail why". Hears "at SECONDS" when the viewer goes somewhere else, and stops when its input ends.

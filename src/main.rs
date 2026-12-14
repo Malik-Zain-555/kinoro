@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")] // no console window
 #![allow(non_upper_case_globals)] // names of Windows constants in patterns
 #[cfg(not(windows))]
-compile_error!("Swoop Player is for Windows");
+compile_error!("Kinoro is for Windows");
 
 mod app;
 mod dsp;
@@ -61,9 +61,9 @@ pub enum Told {
     Quit,
 }
 
-/// For whoever looks for a problem: SWOOP_PLAYER_NOTES=1 prints these.
+/// For whoever looks for a problem: KINORO_NOTES=1 prints these.
 pub fn note(text: impl FnOnce() -> String) {
-    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("SWOOP_PLAYER_NOTES").is_some());
+    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("KINORO_NOTES").is_some());
     if *ON {
         eprintln!("note: {}", text());
     }
@@ -109,7 +109,7 @@ fn main() {
     let started = Instant::now();
     let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
     if args.iter().any(|a| a == "--version") {
-        println!("Swoop Player {}", env!("CARGO_PKG_VERSION"));
+        println!("Kinoro {}", env!("CARGO_PKG_VERSION"));
         return;
     }
     if args.iter().any(|a| a == "--uninstall") {
@@ -144,7 +144,7 @@ fn main() {
     let gpu = match Gpu::new() {
         Ok(g) => g,
         Err(e) => {
-            rfd::MessageDialog::new().set_title("Swoop Player").set_description(format!("Windows could not start Direct3D 11: {e}")).show();
+            rfd::MessageDialog::new().set_title("Kinoro").set_description(format!("Windows could not start Direct3D 11: {e}")).show();
             return;
         }
     };
@@ -207,8 +207,8 @@ impl Main {
     fn make_window(&mut self, events: &ActiveEventLoop) -> Option<Shown> {
         let (w, h) = self.app.settings.size;
         let look = Window::default_attributes()
-            .with_title("Swoop Player")
-            .with_class_name("SwoopPlayer")
+            .with_title("Kinoro")
+            .with_class_name("Kinoro")
             // The large one is for the taskbar.
             .with_window_icon(icon(16))
             .with_taskbar_icon(icon(32))
@@ -447,7 +447,7 @@ impl Main {
             menu::{Menu, MenuEvent, MenuItem},
             MouseButton as Button, MouseButtonState, TrayIconBuilder, TrayIconEvent,
         };
-        let (show, quit) = (MenuItem::new("Open Swoop Player", true, None), MenuItem::new("Quit", true, None));
+        let (show, quit) = (MenuItem::new("Open Kinoro", true, None), MenuItem::new("Quit", true, None));
         let menu = Menu::new();
         menu.append_items(&[&show, &quit]).ok()?;
         let (t, id) = (self.tell.clone(), quit.id().clone());
@@ -460,7 +460,7 @@ impl Main {
         }));
         let picture = image::load_from_memory(include_bytes!("../packaging/icon32.png")).ok()?.into_rgba8();
         let icon = tray_icon::Icon::from_rgba(picture.into_raw(), 32, 32).ok()?;
-        TrayIconBuilder::new().with_menu(Box::new(menu)).with_menu_on_left_click(false).with_tooltip("Swoop Player").with_icon(icon).build().ok()
+        TrayIconBuilder::new().with_menu(Box::new(menu)).with_menu_on_left_click(false).with_tooltip("Kinoro").with_icon(icon).build().ok()
     }
 
     fn show(&mut self) {

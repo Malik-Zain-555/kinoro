@@ -219,7 +219,7 @@ mod tests {
 
     #[test]
     fn folders_are_gathered_in_order() {
-        let d = std::env::temp_dir().join("swoop-player-gather");
+        let d = std::env::temp_dir().join("kinoro-gather");
         std::fs::create_dir_all(d.join("two")).unwrap();
         for f in ["10.mp3", "9.mp3", "note.txt", "two/1.mp4"] {
             std::fs::write(d.join(f), "x").unwrap();

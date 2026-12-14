@@ -83,19 +83,27 @@ const CREDITS: f64 = 0.95;
 const MOST: usize = 200;
 
 impl Settings {
-    /// SWOOP_PLAYER_SETTINGS names another file, for a portable copy or for testing.
+    /// KINORO_SETTINGS names another file, for a portable copy or for testing.
     pub fn path() -> Option<PathBuf> {
-        if let Some(p) = std::env::var_os("SWOOP_PLAYER_SETTINGS") {
+        if let Some(p) = std::env::var_os("KINORO_SETTINGS") {
             return Some(p.into());
         }
-        Some(dirs::config_dir()?.join("Swoop Player").join("settings.json"))
+        Some(dirs::config_dir()?.join("Kinoro").join("settings.json"))
     }
 
     pub fn is_separate() -> bool {
-        std::env::var_os("SWOOP_PLAYER_SETTINGS").is_some()
+        std::env::var_os("KINORO_SETTINGS").is_some()
+    }
+
+    /// Until 0.1.0 Kinoro was called Swoop Player. Playlists and places come along.
+    fn bring_old() {
+        let Some(new) = Self::path().filter(|p| !Self::is_separate() && !p.exists()) else { return };
+        let Some(old) = dirs::config_dir().map(|d| d.join("Swoop Player")) else { return };
+        bring(&old, &new);
     }
 
     pub fn load() -> Self {
+        Self::bring_old();
         Self::path().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
     }
 
@@ -121,6 +129,15 @@ impl Settings {
 }
 
 /// Written next to it first, so that a crash cannot leave half a file.
+/// Copy the settings and the library from the old folder next to `new`.
+fn bring(old: &Path, new: &Path) {
+    let Some(folder) = new.parent().filter(|_| old.join("settings.json").is_file()) else { return };
+    let _ = std::fs::create_dir_all(folder);
+    // The settings last, because they say that it is done.
+    let _ = std::fs::copy(old.join("library.json"), folder.join("library.json"));
+    let _ = std::fs::copy(old.join("settings.json"), new);
+}
+
 pub fn write(p: &Path, bytes: &[u8]) {
     let part = p.with_extension("part");
     let _ = p.parent().map(std::fs::create_dir_all);
@@ -143,6 +160,21 @@ mod tests {
         assert_eq!((s.stopped_at(p), s.stopped.len()), (0.0, 0));
         s.remember(p, 20.0, 30.0); // too short to matter
         assert_eq!(s.stopped_at(p), 0.0);
+    }
+
+    #[test]
+    fn settings_of_the_old_name_come_along() {
+        let d = std::env::temp_dir().join(format!("kinoro-old-{}", std::process::id()));
+        let (old, new) = (d.join("old"), d.join("new").join("settings.json"));
+        std::fs::create_dir_all(&old).unwrap();
+        bring(&old, &new);
+        assert!(!new.exists());
+        std::fs::write(old.join("settings.json"), "1").unwrap();
+        std::fs::write(old.join("library.json"), "2").unwrap();
+        bring(&old, &new);
+        assert_eq!(std::fs::read_to_string(&new).unwrap(), "1");
+        assert_eq!(std::fs::read_to_string(new.with_file_name("library.json")).unwrap(), "2");
+        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]

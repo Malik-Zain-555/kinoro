@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 export const SYSTEMS = ["windows", "macos", "linux"];
 /** Files people install. The rest is hashes, scripts and the command line program. */
-const INSTALLERS = { "SwoopPlayer.exe": "windows" };
+const INSTALLERS = { "Kinoro.exe": "windows", "SwoopPlayer.exe": "windows" } /* its name until 0.1.0 */;
 const systemOf = (file) => INSTALLERS[file] ?? (/^swoop.*\.(deb|tar\.gz)$/.test(file) ? "linux" : null);
 
 const day = (t) => new Date(t).toISOString().slice(0, 10);

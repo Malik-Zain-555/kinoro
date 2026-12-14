@@ -18,7 +18,7 @@ Many downloads have no subtitles. Nothing should leave the computer to get some,
   knows when each word was said. Moonshine (77 MB), Whisper base and Cohere nano were the others.
 - **Engine:** `wavo`, pure Rust, MIT, pinned to one exact version, without its network part. Its code was read: no processes, no
   network, no files but the model; `unsafe` only for processor instructions and shaders.
-- **Own program:** `speech/` builds SwoopSpeech.exe. It is fetched together with the model. The player keeps its size, a crash there
+- **Own program:** `speech/` builds KinoroSpeech.exe. It is fetched together with the model. The player keeps its size, a crash there
   cannot take it down, and the memory is free afterwards. The player knows the hash of both files.
 - **Talking:** arguments in, one line of text per result out (`line`, `done`, `end`, `fail`), `at <seconds>` to move. When the
   player is gone its input ends, and it stops.

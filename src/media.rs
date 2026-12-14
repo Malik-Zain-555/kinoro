@@ -439,7 +439,7 @@ mod tests {
     #[test]
     fn turned_videos_stand_the_right_way_up() {
         start();
-        let d = std::env::temp_dir().join("swoop-player-turned");
+        let d = std::env::temp_dir().join("kinoro-turned");
         std::fs::create_dir_all(&d).unwrap();
         let ffmpeg = |args: &[&str]| assert!(Command::new(ffmpeg::find().unwrap()).current_dir(&d).args(["-y", "-v", "error"]).args(args).status().unwrap().success());
         // Red on the left, blue on the right.

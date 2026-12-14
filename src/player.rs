@@ -836,7 +836,7 @@ mod tests {
     fn file(name: &str, args: &[&str]) -> PathBuf {
         static ONE: Mutex<()> = Mutex::new(());
         let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-        let folder = std::env::temp_dir().join("swoop-player-tests");
+        let folder = std::env::temp_dir().join("kinoro-tests");
         std::fs::create_dir_all(&folder).unwrap();
         let p = folder.join(name);
         if !p.exists() {
@@ -958,7 +958,7 @@ mod tests {
 
     #[test]
     fn damaged_files_say_so_and_the_player_goes_on() {
-        let bad = std::env::temp_dir().join("swoop-player-tests-bad.mp4");
+        let bad = std::env::temp_dir().join("kinoro-tests-bad.mp4");
         std::fs::write(&bad, b"this is not a video").unwrap();
         let p = player();
         p.open(&bad, 0.0, true, 0);

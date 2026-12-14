@@ -167,7 +167,7 @@ mod tests {
 
     #[test]
     fn files_next_to_the_video_are_found() {
-        let d = std::env::temp_dir().join("swoop-player-subs");
+        let d = std::env::temp_dir().join("kinoro-subs");
         std::fs::create_dir_all(&d).unwrap();
         for f in ["A film.srt", "a Film.en.srt", "A film 2.srt", "A film.txt"] {
             std::fs::write(d.join(f), "").unwrap();

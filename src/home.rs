@@ -99,7 +99,7 @@ impl App {
         ui.set_min_width(340.0);
         self.folders(ui);
         ui.separator();
-        if install::is_installed() && ui.button("Open videos and songs with Swoop Player").on_hover_text("Opens the page of Windows where you choose").clicked() {
+        if install::is_installed() && ui.button("Open videos and songs with Kinoro").on_hover_text("Opens the page of Windows where you choose").clicked() {
             install::choose_default();
         }
         if net::counts() {
@@ -117,21 +117,21 @@ impl App {
                 self.say("Removed");
             }
         }
-        ui.label(RichText::new(format!("Swoop Player {}", env!("CARGO_PKG_VERSION"))).color(MUTED).size(13.0));
+        ui.label(RichText::new(format!("Kinoro {}", env!("CARGO_PKG_VERSION"))).color(MUTED).size(13.0));
     }
 
     /// At most one thing to tell the user, above the library.
     fn notice(&mut self, ui: &mut Ui) {
         let news = self.news.lock().unwrap().clone();
         // For tests, which otherwise never install anything.
-        let try_install = std::env::var_os("SWOOP_PLAYER_TRY_INSTALL").is_some();
+        let try_install = std::env::var_os("KINORO_TRY_INSTALL").is_some();
         if let Some(done) = news.getting {
             let text = "Getting ffmpeg, which opens rare kinds of files and reads subtitles. This happens only once.";
             card(ui, "Setting up", text, |ui| {
                 ui.label(RichText::new(format!("{:.0} %", done * 100.0)).font(strong(15.0)));
             });
         } else if let Some((version, page)) = news.update {
-            card(ui, &format!("Swoop Player {version} is out"), "Download it and open it. It replaces this version.", |ui| {
+            card(ui, &format!("Kinoro {version} is out"), "Download it and open it. It replaces this version.", |ui| {
                 if ui.button("Get it").clicked() {
                     ui.ctx().open_url(egui::OpenUrl::new_tab(&page));
                 }
@@ -155,8 +155,8 @@ impl App {
             // Installed in another way, or an update of a version that could not do this.
             self.offer_subtitles(ui);
         } else if net::counts() && !self.settings.count_notice_seen {
-            let text = "Once a day Swoop Player fetches a tiny file from GitHub, so that your system is counted. No name, no id, nothing about what you play.";
-            card(ui, "Help count how many people use Swoop Player", text, |ui| {
+            let text = "Once a day Kinoro fetches a tiny file from GitHub, so that your system is counted. No name, no id, nothing about what you play.";
+            card(ui, "Help count how many people use Kinoro", text, |ui| {
                 if ui.button("Fine").clicked() {
                     self.change(|s| s.count_notice_seen = true);
                 }
@@ -202,9 +202,9 @@ impl App {
     fn offer_install(&mut self, ui: &mut Ui) {
         let update = install::is_installed();
         let (title, text) = if update {
-            ("Update the installed Swoop Player?", "This is another copy than the one in your Start menu.")
+            ("Update the installed Kinoro?", "This is another copy than the one in your Start menu.")
         } else {
-            ("Install Swoop Player?", "Puts it into your Start menu and lets you open videos and songs with it. You can remove it like any app.")
+            ("Install Kinoro?", "Puts it into your Start menu and lets you open videos and songs with it. You can remove it like any app.")
         };
         let text = self.install_problem.clone().unwrap_or_else(|| text.into());
         card(ui, title, &text, |ui| {

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Swoop Player: videos and music</title>
+<title>Kinoro: videos and music</title>
 <meta name="description" content="A fast video and music player for Windows. Opens a video in half a second. Free, without ads.">
 <link rel="icon" href="icon.png">
 <style>
@@ -40,20 +40,20 @@
   @media (max-width: 640px) { .two { grid-template-columns: 1fr; } .race div { grid-template-columns: 1fr; gap: 4px; } h1 { margin-top: 48px; } }
 </style>
 <main>
-  <header><img src="icon.png" alt="">Swoop Player<nav><a href="https://malik-zain-555.github.io/swoop/">Swoop</a><a href="https://github.com/Malik-Zain-555/swoop-player">GitHub</a></nav></header>
+  <header><img src="icon.png" alt="">Kinoro<nav><a href="https://malik-zain-555.github.io/swoop/">Swoop</a><a href="https://github.com/Malik-Zain-555/kinoro">GitHub</a></nav></header>
 
   <h1>Click a video. It's already playing.</h1>
-  <p>Swoop Player plays your videos and your music on Windows. It is free and has no ads.</p>
-  <a class="get" id="get" href="https://github.com/Malik-Zain-555/swoop-player/releases/latest/download/SwoopPlayer.exe">Download for Windows</a>
+  <p>Kinoro plays your videos and your music on Windows. It is free and has no ads.</p>
+  <a class="get" id="get" href="https://github.com/Malik-Zain-555/kinoro/releases/latest/download/Kinoro.exe">Download for Windows</a>
   <p class="muted" id="note">Windows 10 and 11. Open the file and press Install. <a href="#install">Install without a warning</a></p>
-  <img class="window" src="window.png" width="1100" height="700" alt="A video in Swoop Player, with a preview picture above the time line">
+  <img class="window" src="window.png" width="1100" height="700" alt="A video in Kinoro, with a preview picture above the time line">
 
   <h2>From the click to the first picture</h2>
   <div class="race">
-    <div class="us"><span>Swoop Player</span><b style="width:23.5%">0.50 s</b></div>
+    <div class="us"><span>Kinoro</span><b style="width:23.5%">0.50 s</b></div>
     <div><span>Media Player</span><b>2.13 s</b></div>
   </div>
-  <p class="muted">The middle of 7 starts on a laptop with an Intel i5-1235U and Windows 11, against the Media Player that comes with Windows. It also takes less memory. <a href="https://github.com/Malik-Zain-555/swoop-player#how-fast">All numbers</a></p>
+  <p class="muted">The middle of 7 starts on a laptop with an Intel i5-1235U and Windows 11, against the Media Player that comes with Windows. It also takes less memory. <a href="https://github.com/Malik-Zain-555/kinoro#how-fast">All numbers</a></p>
 
   <h2>What you get</h2>
   <div class="two">
@@ -75,7 +75,7 @@
       <li>Plays on when you close the window</li>
     </ul></div>
   </div>
-  <img class="window" src="music.png" width="1100" height="700" loading="lazy" alt="A song in Swoop Player with its cover and lyrics">
+  <img class="window" src="music.png" width="1100" height="700" loading="lazy" alt="A song in Kinoro with its cover and lyrics">
 
   <section id="numbers" hidden>
     <h2>Who uses it</h2>
@@ -85,18 +85,18 @@
       <div><dt>users this month</dt><dd data-n="month"></dd></div>
       <div><dt>downloads</dt><dd data-n="downloads"></dd></div>
     </dl>
-    <p class="muted"><span id="split"></span> Counted without any id, only from people who were told and did not turn it off. <a href="https://github.com/Malik-Zain-555/swoop-player/tree/main/stats">How it works</a></p>
+    <p class="muted"><span id="split"></span> Counted without any id, only from people who were told and did not turn it off. <a href="https://github.com/Malik-Zain-555/kinoro/tree/main/stats">How it works</a></p>
   </section>
 
   <h2 id="install">Install</h2>
   <p>Press the Windows key, type PowerShell and open it. Paste this and press Enter. Windows does not warn you this way:</p>
-  <div class="command"><code>irm https://github.com/Malik-Zain-555/swoop-player/releases/latest/download/install.ps1 | iex</code><button>Copy</button></div>
-  <p>Or open <a href="https://github.com/Malik-Zain-555/swoop-player/releases/latest/download/SwoopPlayer.exe">SwoopPlayer.exe</a> and press Install. It is not signed yet, so Windows may warn you. Choose More info, then Run anyway.</p>
+  <div class="command"><code>irm https://github.com/Malik-Zain-555/kinoro/releases/latest/download/install.ps1 | iex</code><button>Copy</button></div>
+  <p>Or open <a href="https://github.com/Malik-Zain-555/kinoro/releases/latest/download/Kinoro.exe">Kinoro.exe</a> and press Install. It is not signed yet, so Windows may warn you. Choose More info, then Run anyway.</p>
   <p class="muted">Either way it asks whether you want English subtitles too, a download of 730 MB. You can also get them later.</p>
 </main>
 <script>
-  if (!/Windows/.test(navigator.userAgent)) document.getElementById("note").textContent = "Swoop Player runs on computers with Windows 10 or 11";
-  fetch("https://raw.githubusercontent.com/Malik-Zain-555/swoop-player/stats/stats.json").then((r) => r.json()).then((s) => {
+  if (!/Windows/.test(navigator.userAgent)) document.getElementById("note").textContent = "Kinoro runs on computers with Windows 10 or 11";
+  fetch("https://raw.githubusercontent.com/Malik-Zain-555/kinoro/stats/stats.json").then((r) => r.json()).then((s) => {
     const n = { today: s.active.day.users, week: s.active.week.users, month: s.active.month.users, downloads: s.downloads.total };
     for (const e of document.querySelectorAll("[data-n]")) e.textContent = n[e.dataset.n].toLocaleString("en");
     document.getElementById("split").textContent = `Updated ${new Date(s.updated).toLocaleString()}.`;

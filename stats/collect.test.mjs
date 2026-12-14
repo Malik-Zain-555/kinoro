@@ -4,7 +4,7 @@ import { collect } from "./collect.mjs";
 
 const at = (d) => Date.parse(`${d}T10:00:00Z`);
 const releases = (counter, exe = 0) => [
-  { tag_name: "v1.0.0", assets: [{ name: "SwoopPlayer.exe", download_count: exe }, { name: "swoop-amd64.deb", download_count: 2 }, { name: "install.sh", download_count: 50 }] },
+  { tag_name: "v1.0.0", assets: [{ name: "Kinoro.exe", download_count: exe }, { name: "swoop-amd64.deb", download_count: 2 }, { name: "install.sh", download_count: 50 }] },
   { tag_name: "counter", assets: Object.entries(counter).map(([k, n]) => ({ name: `${k}.txt`, download_count: n })) },
 ];
 

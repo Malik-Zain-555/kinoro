@@ -1,4 +1,4 @@
-# Swoop Player: design
+# Kinoro: design
 
 Its own program and repository, next to Swoop (2026-12-14).
 

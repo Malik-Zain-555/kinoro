@@ -21,7 +21,7 @@ use std::{
 };
 
 /// "owner/name" on GitHub, set when building. Without it only the two downloads are ever asked for.
-const REPO: Option<&str> = option_env!("SWOOP_PLAYER_REPO");
+const REPO: Option<&str> = option_env!("KINORO_REPO");
 /// The same file Swoop uses. It never changes, so what it has to look like is known here.
 const FFMPEG: &str = "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-win32-x64.gz";
 const FFMPEG_HASH: &str = "8883a3dffbd0a16cf4ef95206ea05283f78908dbfb118f73c83f4951dcc06d77";
@@ -49,7 +49,7 @@ fn curl() -> Command {
 }
 
 fn get(url: &str) -> Option<Vec<u8>> {
-    let out = curl().args(["-A", "swoop-player", "-m", "60", url]).output().ok()?;
+    let out = curl().args(["-A", "kinoro", "-m", "60", url]).output().ok()?;
     out.status.success().then_some(out.stdout)
 }
 
@@ -263,7 +263,7 @@ mod tests {
     #[test]
     fn only_the_expected_ffmpeg_is_kept() {
         assert_eq!(FFMPEG_HASH.len(), 64);
-        let to = std::env::temp_dir().join(format!("swoop-player-tool-{}.exe", std::process::id()));
+        let to = std::env::temp_dir().join(format!("kinoro-tool-{}.exe", std::process::id()));
         assert!(put(b"something else", FFMPEG_HASH, &to).is_err());
         assert!(!to.exists());
     }

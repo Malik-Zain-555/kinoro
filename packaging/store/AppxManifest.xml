@@ -20,7 +20,7 @@
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="SwoopPlayer" Executable="SwoopPlayer.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="Kinoro" Executable="Kinoro.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="@DISPLAY@" Description="Plays videos and music" BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
@@ -40,9 +40,9 @@
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>
-        <uap5:Extension Category="windows.appExecutionAlias" Executable="SwoopPlayer.exe" EntryPoint="Windows.FullTrustApplication">
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="Kinoro.exe" EntryPoint="Windows.FullTrustApplication">
           <uap5:AppExecutionAlias>
-            <uap5:ExecutionAlias Alias="SwoopPlayer.exe" />
+            <uap5:ExecutionAlias Alias="Kinoro.exe" />
           </uap5:AppExecutionAlias>
         </uap5:Extension>
       </Extensions>

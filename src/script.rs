@@ -1,4 +1,4 @@
-//! For tests: SWOOP_PLAYER_TRY holds steps that are done as if by a user, without touching the real mouse.
+//! For tests: KINORO_TRY holds steps that are done as if by a user, without touching the real mouse.
 //! Like "wait 1; click 400 300; key Space; shot C:/a.png; quit". `print` writes down what is playing.
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
@@ -19,7 +19,7 @@ pub struct Script {
 
 impl Script {
     pub fn new() -> Option<Script> {
-        let text = std::env::var("SWOOP_PLAYER_TRY").ok()?;
+        let text = std::env::var("KINORO_TRY").ok()?;
         let steps = text.split(';').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
         Some(Script { steps, next: Instant::now(), at: Pos2::ZERO, shot: None, print: false, quit: false })
     }

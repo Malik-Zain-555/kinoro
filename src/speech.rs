@@ -22,19 +22,19 @@ const MODEL: &str = "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-
 const MODEL_HASH: &str = "f0d0e99cebb6d3b83f1f7069b82b5d3c2e39a54545b0da039cb4bafd9c4e5caa";
 const MODEL_SIZE: u64 = 729_574_912;
 const MODEL_FILE: &str = "parakeet-v2.gguf";
-const PROGRAM: &str = "SwoopSpeech.exe";
+const PROGRAM: &str = "KinoroSpeech.exe";
 /// Set when GitHub builds a release. Without it the program next to this one is used, as after `cargo build`.
-const PROGRAM_HASH: Option<&str> = option_env!("SWOOP_SPEECH_HASH");
+const PROGRAM_HASH: Option<&str> = option_env!("KINORO_SPEECH_HASH");
 /// A video comes first.
 const BELOW_NORMAL: u32 = 0x4000;
 const NO_WINDOW: u32 = 0x0800_0000;
 
 fn folder() -> Option<PathBuf> {
     // For tests.
-    if let Some(f) = std::env::var_os("SWOOP_PLAYER_SPEECH") {
+    if let Some(f) = std::env::var_os("KINORO_SPEECH") {
         return Some(f.into());
     }
-    Some(dirs::data_local_dir()?.join("Swoop").join("speech"))
+    Some(dirs::data_local_dir()?.join("Kinoro").join("speech"))
 }
 
 /// Whether the big download has been made.
@@ -49,7 +49,9 @@ pub fn remove() {
         let _ = std::fs::remove_file(f.join(name));
         let _ = std::fs::remove_file(net::unfinished(&f.join(name)));
     }
-    let _ = std::fs::remove_dir(f); // only if nothing else is in it
+    // Only if nothing else is in them.
+    let _ = std::fs::remove_dir(&f);
+    let _ = f.parent().map(std::fs::remove_dir);
 }
 
 #[derive(Debug, Clone, PartialEq)]

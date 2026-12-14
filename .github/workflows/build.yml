@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 env:
-  SWOOP_PLAYER_REPO: ${{ github.repository }}
+  KINORO_REPO: ${{ github.repository }}
 jobs:
   build:
     runs-on: windows-latest
@@ -29,15 +29,15 @@ jobs:
       - run: cargo test --workspace --locked -- --test-threads 2
       - run: node --test stats/*.test.mjs
       - run: |
-          cargo build --release --locked -p swoop-speech
+          cargo build --release --locked -p kinoro-speech
           # The player accepts only this very file.
-          export SWOOP_SPEECH_HASH="$(sha256sum target/release/SwoopSpeech.exe | cut -d' ' -f1)"
+          export KINORO_SPEECH_HASH="$(sha256sum target/release/KinoroSpeech.exe | cut -d' ' -f1)"
           cargo build --release --locked
-          grep -q "$SWOOP_SPEECH_HASH" target/release/SwoopPlayer.exe
-          ! target/release/SwoopSpeech.exe --model none --ffmpeg none --file none --length 1 < <(sleep 5) > speech.txt
+          grep -q "$KINORO_SPEECH_HASH" target/release/Kinoro.exe
+          ! target/release/KinoroSpeech.exe --model none --ffmpeg none --file none --length 1 < <(sleep 5) > speech.txt
           grep '^fail' speech.txt
           mkdir out shots
-          cp target/release/SwoopPlayer.exe target/release/SwoopSpeech.exe packaging/install.ps1 out/
+          cp target/release/Kinoro.exe target/release/KinoroSpeech.exe packaging/install.ps1 out/
           cp -R out served
           cd served && sha256sum * > ../sums && mv ../sums SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Try the player
@@ -48,51 +48,67 @@ jobs:
           "$ffmpeg" -v error -f lavfi -i sine=440:d=20 media/try.mp3
           d="$(cygpath -m "$PWD")"
           echo "{\"folders\":[\"$d/media\"],\"volume\":0}" > try.json
-          export SWOOP_PLAYER_SETTINGS="$d/try.json" SWOOP_PLAYER_NOTES=1
-          SWOOP_PLAYER_TRY="wait 6; key Space; wait 0.3; print; shot $d/shots/video.png; wait 1; quit" timeout 60 target/release/SwoopPlayer.exe "$d/media/try.mp4" | tee said.txt
-          SWOOP_PLAYER_TRY="wait 6; shot $d/shots/song.png; wait 1; quit" timeout 60 target/release/SwoopPlayer.exe "$d/media/try.mp3"
+          export KINORO_SETTINGS="$d/try.json" KINORO_NOTES=1
+          KINORO_TRY="wait 6; key Space; wait 0.3; print; shot $d/shots/video.png; wait 1; quit" timeout 60 target/release/Kinoro.exe "$d/media/try.mp4" | tee said.txt
+          KINORO_TRY="wait 6; shot $d/shots/song.png; wait 1; quit" timeout 60 target/release/Kinoro.exe "$d/media/try.mp3"
           grep -E '"try" at [1-9]' said.txt
       - name: Try the installer
         shell: powershell
-        env: { SWOOP_QUIET: "1" }
+        env: { KINORO_QUIET: "1" }
         run: |
           $server = Start-Process python -ArgumentList '-m','http.server','8123' -WorkingDirectory served -PassThru -WindowStyle Hidden
           Start-Sleep 3
-          $env:SWOOP_FROM = 'http://127.0.0.1:8123'
-          $app = "$env:LOCALAPPDATA\Programs\Swoop Player\SwoopPlayer.exe"
+          $env:KINORO_FROM = 'http://127.0.0.1:8123'
+          $app = "$env:LOCALAPPDATA\Programs\Kinoro\Kinoro.exe"
+          # Until 0.1.0 it was called Swoop Player. That one goes, and its settings come along.
+          $old = "$env:LOCALAPPDATA\Programs\Swoop Player\SwoopPlayer.exe"
+          Invoke-WebRequest https://github.com/$env:KINORO_REPO/releases/download/v0.1.0/SwoopPlayer.exe -OutFile old.exe -UseBasicParsing
+          Start-Process .\old.exe '--install' -Wait
+          if (-not (Test-Path $old)) { throw 'the old one is not installed' }
+          New-Item -ItemType Directory -Force "$env:APPDATA\Swoop Player" | Out-Null
+          '{"volume":0.33}' | Set-Content -Encoding ascii "$env:APPDATA\Swoop Player\settings.json"
+          Start-Process out\Kinoro.exe '--install' -Wait
+          Start-Sleep 6
+          if (-not (Test-Path $app)) { throw 'not installed over the old one' }
+          if (Test-Path $old) { throw 'the old one is still there' }
+          if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Swoop Player.lnk") { throw 'the old shortcut is still there' }
+          if ((Get-Content -Raw "$env:APPDATA\Kinoro\settings.json") -notmatch '0.33') { throw 'the settings did not come along' }
+          if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\SwoopPlayer.exe').'(default)' -ne $app) { throw 'Swoop does not find it' }
+          Start-Process $app '--uninstall','--quiet' -Wait
+          Start-Sleep 6
           # What the script does after a "no" to the subtitles.
-          Start-Process out\SwoopPlayer.exe '--install','--subtitles','no' -Wait
-          $s = Get-ChildItem $env:APPDATA,$env:LOCALAPPDATA -Recurse -Filter settings.json -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'Swoop Player' }
+          Start-Process out\Kinoro.exe '--install','--subtitles','no' -Wait
+          $s = Get-ChildItem $env:APPDATA,$env:LOCALAPPDATA -Recurse -Filter settings.json -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'Kinoro' }
           if (-not $s -or (Get-Content -Raw $s[0].FullName | ConvertFrom-Json).speech -ne $false) { throw 'the answer about subtitles is lost' }
           if (Test-Path $s[0].FullName) { Remove-Item $s[0].FullName }
           Start-Process $app '--uninstall','--quiet' -Wait
           Start-Sleep 6
           # The way of someone who opens the file: Install, then no subtitles.
           '{"volume":0,"folders":[],"size":[1100,700]}' | Set-Content -Encoding ascii try-install.json
-          $env:SWOOP_PLAYER_SETTINGS = "$PWD\try-install.json"; $env:SWOOP_PLAYER_TRY_INSTALL = '1'
+          $env:KINORO_SETTINGS = "$PWD\try-install.json"; $env:KINORO_TRY_INSTALL = '1'
           $shot = "$PWD/shots/install.png" -replace '\\', '/'
-          $env:SWOOP_PLAYER_TRY = "wait 3; click 1026 50; wait 1; shot $shot; click 920 60; wait 4; quit"
-          Start-Process out\SwoopPlayer.exe -Wait
+          $env:KINORO_TRY = "wait 3; click 1026 50; wait 1; shot $shot; click 920 60; wait 4; quit"
+          Start-Process out\Kinoro.exe -Wait
           Start-Sleep 12
           if (-not (Test-Path $app)) { throw 'the window did not install it' }
           if ((Get-Content -Raw try-install.json | ConvertFrom-Json).speech -ne $false) { throw 'the answer in the window is lost' }
-          Remove-Item Env:SWOOP_PLAYER_SETTINGS, Env:SWOOP_PLAYER_TRY_INSTALL, Env:SWOOP_PLAYER_TRY
-          foreach ($i in 1, 2) { Invoke-RestMethod "$env:SWOOP_FROM/install.ps1" | Invoke-Expression }
+          Remove-Item Env:KINORO_SETTINGS, Env:KINORO_TRY_INSTALL, Env:KINORO_TRY
+          foreach ($i in 1, 2) { Invoke-RestMethod "$env:KINORO_FROM/install.ps1" | Invoke-Expression }
           if (-not (Test-Path $app)) { throw 'not installed' }
-          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Swoop Player.lnk")) { throw 'no shortcut' }
-          if ((Get-ItemProperty 'HKCU:\Software\Classes\SwoopPlayer.Video\shell\open\command').'(default)' -ne "`"$app`" `"%1`"") { throw 'not a choice for Open with' }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Kinoro.lnk")) { throw 'no shortcut' }
+          if ((Get-ItemProperty 'HKCU:\Software\Classes\Kinoro.Video\shell\open\command').'(default)' -ne "`"$app`" `"%1`"") { throw 'not a choice for Open with' }
           Start-Process $app '--uninstall','--quiet' -Wait
           Start-Sleep 6
           if (Test-Path $app) { throw 'not uninstalled' }
-          if (Test-Path 'HKCU:\Software\Classes\SwoopPlayer.Video') { throw 'still a choice for Open with' }
+          if (Test-Path 'HKCU:\Software\Classes\Kinoro.Video') { throw 'still a choice for Open with' }
           Stop-Process $server
       - name: Package for the Microsoft Store
         shell: powershell
         timeout-minutes: 20
         run: |
           New-Item -ItemType Directory store | Out-Null
-          packaging\store\package.ps1 -Ffmpeg "$env:LOCALAPPDATA\Swoop\tools\ffmpeg.exe" -Out "$PWD\store\SwoopPlayer.msix"
-          packaging\store\try.ps1 -Package store\SwoopPlayer.msix -Video "$PWD\media\try.mp4" -Shots "$PWD\shots"
+          packaging\store\package.ps1 -Ffmpeg "$env:LOCALAPPDATA\Swoop\tools\ffmpeg.exe" -Out "$PWD\store\Kinoro.msix"
+          packaging\store\try.ps1 -Package store\Kinoro.msix -Video "$PWD\media\try.mp4" -Shots "$PWD\shots"
       - uses: actions/upload-artifact@v7
         with: { name: store, path: store }
       - uses: actions/upload-artifact@v7
@@ -112,8 +128,8 @@ jobs:
       - run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - run: |
           cat > notes.md <<END
-          **[Download page](https://malik-zain-555.github.io/swoop-player/)**, or take \`SwoopPlayer.exe\` below, for Windows 10 and 11.
+          **[Download page](https://malik-zain-555.github.io/kinoro/)**, or take \`Kinoro.exe\` below, for Windows 10 and 11.
           END
-          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Swoop Player ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Kinoro ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

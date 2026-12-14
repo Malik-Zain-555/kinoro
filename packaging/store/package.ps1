@@ -20,10 +20,10 @@ function Invoke-Tool([string] $program, [string[]] $with) {
     if ($LASTEXITCODE -ne 0) { throw "$program failed:`n$($said -join "`n")" }
 }
 
-$dir = Join-Path ([IO.Path]::GetTempPath()) ('swoop-store-' + [Guid]::NewGuid())
+$dir = Join-Path ([IO.Path]::GetTempPath()) ('kinoro-store-' + [Guid]::NewGuid())
 New-Item -ItemType Directory "$dir\Assets", "$dir\licenses" | Out-Null
 try {
-    Copy-Item "$Built\SwoopPlayer.exe", "$Built\SwoopSpeech.exe" $dir
+    Copy-Item "$Built\Kinoro.exe", "$Built\KinoroSpeech.exe" $dir
     Copy-Item $Ffmpeg "$dir\ffmpeg.exe"
     Copy-Item "$PSScriptRoot\licenses\*", 'LICENSE-MIT', 'LICENSE-APACHE' "$dir\licenses"
 

@@ -24,7 +24,7 @@ use windows::{
     },
 };
 
-const INBOX: PCWSTR = w!("SwoopPlayerInbox");
+const INBOX: PCWSTR = w!("KinoroInbox");
 const QUIT: u32 = WM_APP + 1;
 
 fn inbox() -> Option<HWND> {
@@ -34,7 +34,7 @@ fn inbox() -> Option<HWND> {
 /// False if the player is running already. That copy then gets the files.
 pub fn first_copy(files: &[PathBuf]) -> bool {
     unsafe {
-        let made = CreateMutexW(None, false, w!("swoop-player-running"));
+        let made = CreateMutexW(None, false, w!("kinoro-running"));
         if made.is_err() || GetLastError() != ERROR_ALREADY_EXISTS {
             return true; // the handle stays open until the process ends
         }

@@ -1,13 +1,13 @@
 [package]
-name = "swoop-speech"
-description = "Turns English speech in a video into subtitles, for Swoop Player"
+name = "kinoro-speech"
+description = "Turns English speech in a video into subtitles, for Kinoro"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.92"
 
 [[bin]]
-name = "SwoopSpeech"
+name = "KinoroSpeech"
 path = "src/main.rs"
 
 [dependencies]

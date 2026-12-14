@@ -42,7 +42,7 @@ pub fn write(video: &Path, srt: &str) -> io::Result<PathBuf> {
 /// The copy is not for the library, so it has no ending of a video.
 fn copy_of(video: &Path) -> PathBuf {
     let mut p = video.as_os_str().to_owned();
-    p.push(".swoop");
+    p.push(".kinoro");
     p.into()
 }
 
@@ -111,7 +111,7 @@ fn copy(video: &Path, srt: &Path, to: &Path) -> Result<(), String> {
     c.args(["-map", "0", "-map", "1:0", "-dn", "-map_metadata", "0", "-map_chapters", "0", "-c", "copy"]);
     c.args([&format!("-c:s:{n}"), words, &format!("-metadata:s:s:{n}"), "language=eng"]);
     for key in ["title", "handler_name"] {
-        c.args([format!("-metadata:s:s:{n}"), format!("{key}=Made by Swoop Player")]);
+        c.args([format!("-metadata:s:s:{n}"), format!("{key}=Made by Kinoro")]);
     }
     if kind == "mov" {
         c.args(["-movflags", "use_metadata_tags"]);
@@ -246,13 +246,13 @@ mod tests {
 
     #[test]
     fn a_folder_that_cannot_be_written_to_is_noticed() {
-        assert!(possible(&std::env::temp_dir().join("swoop-player-a.mp4")));
+        assert!(possible(&std::env::temp_dir().join("kinoro-a.mp4")));
         assert!(!possible(Path::new("C:\\no such folder\\a.mp4")));
     }
 
     #[test]
     fn subtitles_go_into_the_video_once_it_is_closed() {
-        let d = std::env::temp_dir().join(format!("swoop-player-keep-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("kinoro-keep-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         for (name, words) in [("a.mp4", "mov_text"), ("b 'q' #1.mkv", "subrip"), ("c.webm", "webvtt")] {
             let video = d.join(name);
@@ -273,7 +273,7 @@ mod tests {
             drop(open);
             assert!(swap() && !srt.exists() && !made.exists());
             let told = ffmpeg::tell(&video).unwrap();
-            assert!(told.contains(words) && told.contains("Mine") && (words == "webvtt" || told.contains("Made by Swoop Player")), "{told}");
+            assert!(told.contains(words) && told.contains("Mine") && (words == "webvtt" || told.contains("Made by Kinoro")), "{told}");
             assert_eq!(video.metadata().unwrap().modified().unwrap(), old);
             assert_eq!(crate::subs::parse(&ffmpeg::subtitles(&video, 0).unwrap())[0].text, "Hello\nyou");
         }

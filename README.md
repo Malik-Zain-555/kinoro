@@ -1,29 +1,31 @@
 <img src="packaging/icon.png" width="96" align="right" alt="">
 
-# Swoop Player
+# Kinoro
+
+Until version 0.1.0 it was called Swoop Player. Installing Kinoro replaces it and keeps its playlists and settings.
 
 A fast video and music player for Windows, written in Rust. The companion of [Swoop](https://github.com/Malik-Zain-555/swoop), which downloads videos.
 
-[![Version](https://img.shields.io/github/v/release/Malik-Zain-555/swoop-player?label=version&color=ff8f55)](https://github.com/Malik-Zain-555/swoop-player/releases/latest)
-[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMalik-Zain-555%2Fswoop-player%2Fstats%2Fdownloads.json)](https://malik-zain-555.github.io/swoop-player/#numbers)
-[![Users today](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMalik-Zain-555%2Fswoop-player%2Fstats%2Ftoday.json)](https://malik-zain-555.github.io/swoop-player/#numbers)
-[![Users this month](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMalik-Zain-555%2Fswoop-player%2Fstats%2Fmonth.json)](https://malik-zain-555.github.io/swoop-player/#numbers)
+[![Version](https://img.shields.io/github/v/release/Malik-Zain-555/kinoro?label=version&color=ff8f55)](https://github.com/Malik-Zain-555/kinoro/releases/latest)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMalik-Zain-555%2Fkinoro%2Fstats%2Fdownloads.json)](https://malik-zain-555.github.io/kinoro/#numbers)
+[![Users today](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMalik-Zain-555%2Fkinoro%2Fstats%2Ftoday.json)](https://malik-zain-555.github.io/kinoro/#numbers)
+[![Users this month](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMalik-Zain-555%2Fkinoro%2Fstats%2Fmonth.json)](https://malik-zain-555.github.io/kinoro/#numbers)
 
-![The Swoop Player window](site/window.png)
+![The Kinoro window](site/window.png)
 
 ## Install
 
-**[Open the download page](https://malik-zain-555.github.io/swoop-player/)**, or get
-[SwoopPlayer.exe](https://github.com/Malik-Zain-555/swoop-player/releases/latest/download/SwoopPlayer.exe) for Windows 10 and 11, open it and
+**[Open the download page](https://malik-zain-555.github.io/kinoro/)**, or get
+[Kinoro.exe](https://github.com/Malik-Zain-555/kinoro/releases/latest/download/Kinoro.exe) for Windows 10 and 11, open it and
 press Install. Or in PowerShell, which also updates it later:
 
 ```
-irm https://github.com/Malik-Zain-555/swoop-player/releases/latest/download/install.ps1 | iex
+irm https://github.com/Malik-Zain-555/kinoro/releases/latest/download/install.ps1 | iex
 ```
 
 The file is not signed, so Windows asks before the first start when you downloaded it with a browser: More info, Run anyway.
 
-To open all your videos with it: Settings in Swoop Player, "Open videos and songs with Swoop Player". To remove it: Installed apps.
+To open all your videos with it: Settings in Kinoro, "Open videos and songs with Kinoro". To remove it: Installed apps.
 
 ## What it does
 
@@ -63,7 +65,7 @@ to 8 bits by Handy Computer. It runs in [wavo](https://github.com/vladkens/wavo)
 
 Measured on a laptop (Intel i5-1235U, 8 GB, Windows 11) against Media Player 11.2610, the one that comes with Windows:
 
-| | Swoop Player | Media Player |
+| | Kinoro | Media Player |
 |---|---|---|
 | From the start to the first picture, middle of 7 | 0.50 s | 2.13 s |
 | Memory, 1080p | 185 to 196 MB | 282 to 290 MB |
@@ -83,7 +85,7 @@ it off. See [stats](stats/README.md).
 ## Build
 
 ```
-cargo build --release --workspace      # target/release/SwoopPlayer.exe and SwoopSpeech.exe
+cargo build --release --workspace      # target/release/Kinoro.exe and KinoroSpeech.exe
 cargo test --workspace                 # needs ffmpeg
 ```
 
