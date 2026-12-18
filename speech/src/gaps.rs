@@ -33,6 +33,8 @@ impl Done {
         d
     }
 
+    /// The player writes the same text itself.
+    #[cfg(test)]
     pub fn format(&self) -> String {
         self.0.iter().map(|(a, b)| format!("{a:.3}-{b:.3}")).collect::<Vec<_>>().join(",")
     }
