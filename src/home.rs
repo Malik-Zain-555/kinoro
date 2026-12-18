@@ -280,6 +280,11 @@ impl App {
                 self.search.clear();
                 r.surrender_focus();
             }
+            let pro = egui::Button::new(RichText::new(format!("{}  Pro", egui_phosphor::regular::CROWN)).font(strong(15.0)).color(INK))
+                .fill(ACCENT)
+                .min_size(vec2(0.0, r.rect.height()));
+            let b = ui.add(pro).on_hover_text("Kinoro Pro");
+            menu(&b, pro_menu);
         });
     }
 
@@ -577,5 +582,24 @@ impl App {
                 });
             });
         });
+    }
+}
+
+/// What Pro will add. Everything Kinoro does today stays free.
+const PRO: [&str; 5] = [
+    "Save the repeated part as a video or a GIF",
+    "A transcript: click a line to jump there",
+    "Search what is said in all your videos",
+    "Clearer voices, remembered per folder",
+    "Two subtitles at once",
+];
+
+fn pro_menu(ui: &mut Ui) {
+    ui.set_min_width(330.0);
+    ui.label(RichText::new("Kinoro Pro").font(strong(18.0)));
+    ui.label(RichText::new("Coming soon, for a one-time payment. Everything Kinoro does now stays free.").color(MUTED));
+    ui.add_space(6.0);
+    for line in PRO {
+        ui.label(format!("{}  {line}", egui_phosphor::regular::CHECK));
     }
 }
