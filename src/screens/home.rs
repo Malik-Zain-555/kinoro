@@ -27,6 +27,8 @@ enum Act {
     Last(PathBuf),
     To(String, PathBuf),
     Out(usize),
+    /// From one place in the shown playlist to another.
+    Move(usize, usize),
 }
 
 impl App {
@@ -352,6 +354,12 @@ impl App {
             act = Some(Act::To(self.new_playlist_name(), p.into()));
         }
         if let Some(n) = place {
+            if n > 0 && ui.button("Move up").clicked() {
+                act = Some(Act::Move(n, n - 1));
+            }
+            if ui.button("Move down").clicked() {
+                act = Some(Act::Move(n, n + 1));
+            }
             if ui.button("Take out of this playlist").clicked() {
                 act = Some(Act::Out(n));
             }
@@ -386,6 +394,41 @@ impl App {
                     }
                 });
             }
+            Act::Move(from, to) => {
+                let name = list.unwrap_or_default().to_string();
+                self.change(|s| s.move_in_playlist(&name, from, to));
+            }
+        }
+    }
+
+    /// A new, empty playlist, opened so that it can be named and filled.
+    fn new_playlist(&mut self) {
+        let name = self.new_playlist_name();
+        self.change(|s| s.add_to_playlist(&name, &[]));
+        self.group = Some(name);
+    }
+
+    /// The songs and videos in a folder and its folders, by name.
+    fn add_folder_to(&mut self, list: &str) {
+        let Some(folder) = rfd::FileDialog::new().pick_folder() else { return };
+        const MOST: usize = 10_000;
+        let mut found = vec![];
+        let mut open = vec![folder];
+        while let Some(f) = open.pop() {
+            for e in std::fs::read_dir(&f).into_iter().flatten().flatten() {
+                let p = e.path();
+                if e.file_type().is_ok_and(|t| t.is_dir()) {
+                    open.push(p);
+                } else if crate::player::is_media(&p) && found.len() < MOST {
+                    found.push(p);
+                }
+            }
+        }
+        found.sort();
+        if found.is_empty() {
+            self.say("No songs or videos in that folder");
+        } else {
+            self.add_to_playlist(list, &found);
         }
     }
 
@@ -499,6 +542,9 @@ impl App {
                 } else if r.has_focus() {
                     ui.data_mut(|d| d.insert_temp(id, name));
                 }
+                if ui.button("Add a folder").on_hover_text("Its songs and videos, also those in its folders").clicked() {
+                    self.add_folder_to(&g);
+                }
                 if ui.button("Delete this playlist").on_hover_text("The songs stay").clicked() {
                     self.change(|s| s.playlists.retain(|l| l.name != g));
                     self.group = None;
@@ -510,8 +556,12 @@ impl App {
             let shown: Vec<&Item> = gone.iter().map(|g| items.iter().find(|i| i.path == g.path).unwrap_or(g)).collect();
             return self.song_list(ui, &shown, Some(&l.name));
         }
+        if ui.button(format!("{}  New playlist", egui_phosphor::regular::PLUS)).clicked() {
+            return self.new_playlist();
+        }
+        ui.add_space(8.0);
         if self.settings.playlists.is_empty() {
-            ui.label(RichText::new("No playlists yet. The menu at the right of a song adds it to a new one.").color(MUTED));
+            ui.label(RichText::new("No playlists yet. Make one here, or use the menu at the right of a song.").color(MUTED));
             return;
         }
         let songs = |n: usize| if n == 1 { "1 song".to_string() } else { format!("{n} songs") };

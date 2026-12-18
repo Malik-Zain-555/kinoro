@@ -123,6 +123,31 @@ impl Settings {
         }
     }
 
+    /// Makes the playlist if there is none of that name. What is in it already is not added again.
+    pub fn add_to_playlist(&mut self, name: &str, items: &[PathBuf]) {
+        let at = match self.playlists.iter().position(|l| l.name == name) {
+            Some(at) => at,
+            None => {
+                self.playlists.push(Playlist { name: name.into(), items: vec![] });
+                self.playlists.len() - 1
+            }
+        };
+        let l = &mut self.playlists[at].items;
+        for p in items {
+            if !l.contains(p) {
+                l.push(p.clone());
+            }
+        }
+    }
+
+    pub fn move_in_playlist(&mut self, name: &str, from: usize, to: usize) {
+        let Some(l) = self.playlists.iter_mut().find(|l| l.name == name) else { return };
+        if from < l.items.len() && to < l.items.len() {
+            let p = l.items.remove(from);
+            l.items.insert(to, p);
+        }
+    }
+
     pub fn stopped_at(&self, path: &Path) -> f64 {
         self.stopped.iter().find(|s| s.path == path).map_or(0.0, |s| s.at)
     }
@@ -149,6 +174,32 @@ pub fn write(p: &Path, bytes: &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn list(s: &Settings) -> Vec<&str> {
+        s.playlists[0].items.iter().map(|p| p.to_str().unwrap()).collect()
+    }
+
+    #[test]
+    fn playlist_items_move() {
+        let mut s = Settings::default();
+        s.add_to_playlist("L", &["a".into(), "b".into(), "c".into()]);
+        s.move_in_playlist("L", 0, 2);
+        assert_eq!(list(&s), ["b", "c", "a"]);
+        s.move_in_playlist("L", 2, 1);
+        assert_eq!(list(&s), ["b", "a", "c"]);
+        s.move_in_playlist("L", 5, 0);
+        s.move_in_playlist("other", 0, 1);
+        assert_eq!(list(&s), ["b", "a", "c"]);
+    }
+
+    #[test]
+    fn adding_skips_what_is_there() {
+        let mut s = Settings::default();
+        s.add_to_playlist("L", &["a".into(), "b".into()]);
+        s.add_to_playlist("L", &["b".into(), "c".into(), "c".into()]);
+        assert_eq!(list(&s), ["a", "b", "c"]);
+        assert_eq!(s.playlists.len(), 1);
+    }
 
     #[test]
     fn a_video_goes_on_where_it_stopped_unless_it_was_over() {

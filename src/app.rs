@@ -10,7 +10,7 @@ use crate::{
     pics::{Pics, Preview},
     player::{is_song, Event, Player},
     queue::Queue,
-    settings::{Playlist, Settings},
+    settings::Settings,
     speech::{self, Getting, Making, Stage},
     subs::{self, Line},
     widgets::{self, clock},
@@ -620,10 +620,7 @@ impl App {
     pub fn add_to_playlist(&mut self, name: &str, items: &[PathBuf]) {
         let (name, items) = (name.to_string(), items.to_vec());
         self.say(format!("Added to {name}"));
-        self.change(|s| match s.playlists.iter_mut().find(|p| p.name == name) {
-            Some(p) => p.items.extend(items),
-            None => s.playlists.push(Playlist { name, items }),
-        });
+        self.change(|s| s.add_to_playlist(&name, &items));
     }
 
     pub fn new_playlist_name(&self) -> String {
