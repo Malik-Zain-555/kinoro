@@ -49,6 +49,7 @@ pub fn remove() {
         let _ = std::fs::remove_file(f.join(name));
         let _ = std::fs::remove_file(net::unfinished(&f.join(name)));
     }
+    let _ = std::fs::remove_dir_all(f.join("progress"));
     // Only if nothing else is in them.
     let _ = std::fs::remove_dir(&f);
     let _ = f.parent().map(std::fs::remove_dir);
@@ -68,6 +69,8 @@ pub enum Stage {
 #[derive(Debug, PartialEq)]
 enum Said {
     Line(Line),
+    /// All lines from here to there are said.
+    Piece(f64, f64),
     Part(f32),
     End,
     Fail(String),
@@ -82,6 +85,10 @@ fn understand(l: &str) -> Option<Said> {
             let (from, to) = (p.next()?.parse().ok()?, p.next()?.parse().ok()?);
             Said::Line(Line { from, to, text: p.next()?.replace('\t', "\n") })
         }
+        "part" => {
+            let (a, b) = rest.split_once('\t')?;
+            Said::Piece(a.parse().ok()?, b.parse().ok()?)
+        }
         "done" => Said::Part(rest.parse().ok()?),
         "end" => Said::End,
         "fail" => Said::Fail(rest.into()),
@@ -91,6 +98,54 @@ fn understand(l: &str) -> Option<Said> {
 }
 
 type Wake = Arc<dyn Fn() + Send + Sync>;
+
+/// The parts that were finished, so that closing Kinoro halfway loses nothing.
+#[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+struct Progress {
+    lines: Vec<Line>,
+    done: Vec<(f64, f64)>,
+}
+
+/// One file per video, and only for this version of it: a moved or changed file starts again.
+fn progress_path(file: &Path) -> Option<PathBuf> {
+    use sha2::{Digest, Sha256};
+    let m = std::fs::metadata(file).ok()?;
+    let changed = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+    let key = Sha256::digest(format!("{}|{}|{changed}", file.display(), m.len()));
+    let name: String = key.iter().take(8).map(|b| format!("{b:02x}")).collect();
+    Some(folder()?.join("progress").join(format!("{name}.json")))
+}
+
+fn load_progress(file: &Path) -> Progress {
+    progress_path(file).and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+/// Written next to it first, so that a crash cannot leave half a file.
+fn save_progress(file: &Path, p: &Progress) {
+    let Some(path) = progress_path(file) else { return };
+    let (Some(dir), Ok(bytes)) = (path.parent(), serde_json::to_vec(p)) else { return };
+    forget_old(dir);
+    let new = path.with_extension("tmp");
+    if std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&new, bytes)).and_then(|()| std::fs::rename(&new, &path)).is_err() {
+        let _ = std::fs::remove_file(new);
+    }
+}
+
+/// Videos that were changed, moved or deleted leave their progress behind.
+fn forget_old(dir: &Path) {
+    const MONTH: std::time::Duration = std::time::Duration::from_secs(30 * 24 * 3600);
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        if e.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|age| age > MONTH)) {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+}
+
+fn forget_progress(file: &Path) {
+    if let Some(p) = progress_path(file) {
+        let _ = std::fs::remove_file(p);
+    }
+}
 
 /// The program and the model, downloaded if they are not there.
 fn get(stop: &AtomicBool, progress: &dyn Fn(f32)) -> Result<(PathBuf, PathBuf), String> {
@@ -174,6 +229,8 @@ struct Work {
     running: Mutex<Option<(Child, ChildStdin)>>,
     /// Where the viewer is.
     place: Mutex<f64>,
+    /// What is finished, and the lines of the part that is not yet.
+    progress: Mutex<(Progress, Vec<Line>)>,
 }
 
 impl Making {
@@ -188,6 +245,7 @@ impl Making {
             stopped: AtomicBool::new(false),
             running: Mutex::default(),
             place: Mutex::new(at),
+            progress: Mutex::new((load_progress(file), vec![])),
         });
         let w = work.clone();
         std::thread::spawn(move || {
@@ -246,11 +304,19 @@ impl Work {
         let mut whole = false;
         for again in [false, true] {
             self.set(Stage::Starting);
-            *self.lines.lock().unwrap() = (vec![], true);
+            let done = {
+                let mut p = self.progress.lock().unwrap();
+                p.1.clear();
+                *self.lines.lock().unwrap() = (p.0.lines.clone(), true);
+                p.0.done.iter().map(|(a, b)| format!("{a:.3}-{b:.3}")).collect::<Vec<_>>().join(",")
+            };
             let mut c = Command::new(&program);
             c.arg("--model").arg(&model).arg("--ffmpeg").arg(&ffmpeg).arg("--file").arg(&self.file);
             c.args(["--track", &self.track.to_string(), "--length", &format!("{:.3}", self.length)]);
             c.args(["--from", &format!("{:.3}", *self.place.lock().unwrap())]);
+            if !done.is_empty() {
+                c.args(["--done", &done]);
+            }
             // A driver can take a whole program down. The processor always works.
             if again {
                 c.arg("--cpu");
@@ -266,9 +332,11 @@ impl Work {
         }
         let lines = self.lines.lock().unwrap().0.clone();
         if lines.is_empty() {
+            forget_progress(&self.file);
             return Err("No English speech was found in this video".into());
         }
         let srt = keep::write(&self.file, &subs::to_srt(&lines)).map_err(|e| format!("The subtitles could not be saved: {e}"))?;
+        forget_progress(&self.file);
         keep::put_in(&self.file, &srt);
         Ok(srt)
     }
@@ -289,10 +357,19 @@ impl Work {
             }
             match understand(&l) {
                 Some(Said::Line(l)) => {
+                    self.progress.lock().unwrap().1.push(l.clone());
                     let mut all = self.lines.lock().unwrap();
                     let at = all.0.partition_point(|o| o.from <= l.from);
                     all.0.insert(at, l);
                     all.1 = true;
+                }
+                Some(Said::Piece(a, b)) => {
+                    let mut p = self.progress.lock().unwrap();
+                    let (kept, new) = &mut *p;
+                    kept.lines.append(new);
+                    kept.lines.sort_by(|x, y| x.from.total_cmp(&y.from));
+                    kept.done.push((a, b));
+                    save_progress(&self.file, kept);
                 }
                 Some(Said::Part(p)) => self.set(Stage::Working(p)),
                 Some(Said::End) => result = Ok(true),
@@ -322,5 +399,27 @@ mod tests {
         assert_eq!(understand("fail\tno sound"), Some(Said::Fail("no sound".into())));
         assert!(understand("line\tx\t2\ta").is_none() && understand("").is_none());
         assert_eq!(MODEL_HASH.len(), 64);
+        assert_eq!(understand("part\t12.5\t30"), Some(Said::Piece(12.5, 30.0)));
+    }
+
+    #[test]
+    fn what_was_made_is_kept_for_this_version_of_the_file() {
+        let dir = std::env::temp_dir().join(format!("kinoro-progress-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::env::set_var("KINORO_SPEECH", &dir);
+        let video = dir.join("a video.mp4");
+        std::fs::write(&video, b"one").unwrap();
+        assert_eq!(load_progress(&video), Progress::default());
+        let p = Progress { lines: vec![Line { from: 1.0, to: 2.0, text: "hi".into() }], done: vec![(0.0, 12.5)] };
+        save_progress(&video, &p);
+        assert_eq!(load_progress(&video), p);
+        // Another file at the same place.
+        std::fs::write(&video, b"other").unwrap();
+        assert_eq!(load_progress(&video), Progress::default());
+        std::fs::write(&video, b"one").unwrap();
+        save_progress(&video, &p);
+        forget_progress(&video);
+        assert_eq!(load_progress(&video), Progress::default());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

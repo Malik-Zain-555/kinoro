@@ -20,6 +20,23 @@ impl Done {
         self.0 = all;
     }
 
+    /// Like "0.000-12.500,30.000-40.000". What cannot be read is left out.
+    pub fn parse(text: &str) -> Done {
+        let mut d = Done::default();
+        for (a, b) in text.split(',').filter_map(|p| p.split_once('-')) {
+            if let (Ok(a), Ok(b)) = (a.trim().parse::<f64>(), b.trim().parse::<f64>()) {
+                if a.is_finite() && b.is_finite() && b > a {
+                    d.add(a, b);
+                }
+            }
+        }
+        d
+    }
+
+    pub fn format(&self) -> String {
+        self.0.iter().map(|(a, b)| format!("{a:.3}-{b:.3}")).collect::<Vec<_>>().join(",")
+    }
+
     pub fn seconds(&self) -> f64 {
         self.0.iter().map(|(a, b)| b - a).sum()
     }
@@ -58,5 +75,13 @@ mod tests {
         d.add(0.0, 50.0);
         assert_eq!(d.next(20.0, 100.0), None);
         assert_eq!(Done::default().next(0.0, 0.0), None);
+    }
+
+    #[test]
+    fn done_parts_are_given_on_as_text() {
+        let text = "0.000-12.500,30.000-40.000";
+        assert_eq!(Done::parse(text).format(), text);
+        assert_eq!(Done::parse("").seconds(), 0.0);
+        assert_eq!(Done::parse("x-1,2.000-3.000").format(), "2.000-3.000");
     }
 }

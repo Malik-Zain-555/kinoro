@@ -1,9 +1,9 @@
 //! Writes down what is said in a video. Kinoro starts this, see docs/subtitles.md.
 //!
-//! KinoroSpeech --model M --ffmpeg F --file V --track N --from SECONDS --length SECONDS [--cpu]
+//! KinoroSpeech --model M --ffmpeg F --file V --track N --from SECONDS --length SECONDS [--done A-B,C-D] [--cpu]
 //!
-//! Says, with tabs between: "line from to text" (a second row after another tab), "done part", and at last "end" or
-//! "fail why". Hears "at SECONDS" when the viewer goes somewhere else, and stops when its input ends.
+//! Says, with tabs between: "line from to text" (a second row after another tab), "part from to" once the lines of
+//! that part are all said, "done fraction", and at last "end" or "fail why". `--done` names parts made before. Hears "at SECONDS" when the viewer goes somewhere else, and stops when its input ends.
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
@@ -34,11 +34,12 @@ struct Job {
     from: f64,
     length: f64,
     cpu: bool,
+    done: String,
 }
 
 fn job() -> Result<Job, Problem> {
     let mut args = std::env::args_os().skip(1);
-    let mut j = Job { model: "".into(), ffmpeg: "".into(), file: "".into(), track: 0, from: 0.0, length: 0.0, cpu: false };
+    let mut j = Job { model: "".into(), ffmpeg: "".into(), file: "".into(), track: 0, from: 0.0, length: 0.0, cpu: false, done: String::new() };
     while let Some(name) = args.next() {
         if name == "--cpu" {
             j.cpu = true;
@@ -53,6 +54,7 @@ fn job() -> Result<Job, Problem> {
             "--track" => j.track = number()? as u32,
             "--from" => j.from = number()?,
             "--length" => j.length = number()?,
+            "--done" => j.done = value.to_string_lossy().into_owned(),
             other => return Err(format!("unknown argument {other}").into()),
         }
     }
@@ -149,7 +151,7 @@ fn load(j: &Job) -> Result<wavo::Model, Problem> {
 fn work(j: &Job, wanted: &Mutex<f64>) -> Result<(), Problem> {
     let mut model = load(j)?;
     say(&format!("note\t{}", model.device().name));
-    let mut done = gaps::Done::default();
+    let mut done = gaps::Done::parse(&j.done);
     let mut sound: Option<Sound> = None;
     // The first parts are short, because someone waits for them.
     let mut part = 12.0;
@@ -191,7 +193,9 @@ fn work(j: &Job, wanted: &Mutex<f64>) -> Result<(), Problem> {
             say(&format!("line\t{:.3}\t{:.3}\t{}", l.from, l.to, l.text.replace('\n', "\t")));
         }
         // Sound that ends early, before the picture does, is done too.
-        done.add(start, if last { to } else { end });
+        let finished = if last { to } else { end };
+        done.add(start, finished);
+        say(&format!("part\t{start:.3}\t{finished:.3}"));
         s.drop_first(n);
         if last {
             sound = None;

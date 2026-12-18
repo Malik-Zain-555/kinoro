@@ -20,8 +20,11 @@ Many downloads have no subtitles. Nothing should leave the computer to get some,
   network, no files but the model; `unsafe` only for processor instructions and shaders.
 - **Own program:** `speech/` builds KinoroSpeech.exe. It is fetched together with the model. The player keeps its size, a crash there
   cannot take it down, and the memory is free afterwards. The player knows the hash of both files.
-- **Talking:** arguments in, one line of text per result out (`line`, `done`, `end`, `fail`), `at <seconds>` to move. When the
+- **Talking:** arguments in, one line of text per result out (`line`, `part`, `done`, `end`, `fail`), `at <seconds>` to move. When the
   player is gone its input ends, and it stops.
+- **Closing halfway loses nothing:** `part from to` follows the lines of each finished part. The player keeps those lines and parts
+  in `speech/progress/`, one file per video and per version of it (path, size, time of change), and gives them back with
+  `--done a-b,c-d` next time. The file goes once the subtitles are in the video; ones untouched for a month are removed.
 - **Where it runs:** on the processor with low priority. Only a graphics card with its own memory is used instead, because on a
   shared one a 4K video at 60 pictures a second lost every eighth picture, and none with the processor.
 - **Into the video:** ffmpeg copies everything into a new file next to it, unchanged, plus the lines. That is checked (same length,
