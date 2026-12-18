@@ -44,8 +44,8 @@
 
   <h1>Click a video. It's already playing.</h1>
   <p>Kinoro plays your videos and your music on Windows. It is free and has no ads.</p>
-  <a class="get" id="get" href="https://github.com/Malik-Zain-555/kinoro/releases/latest/download/Kinoro.exe">Download for Windows</a>
-  <p class="muted" id="note">Windows 10 and 11. Open the file and press Install. <a href="#install">Install without a warning</a></p>
+  <a class="get" id="get" href="https://apps.microsoft.com/detail/9P6MRZ0BQDFL">Get it from the Microsoft Store</a>
+  <p class="muted" id="note">Windows 10 and 11. Free, and the Store keeps it up to date. <a href="#install">Other ways to install</a></p>
   <img class="window" src="window.png" width="1100" height="700" alt="A video in Kinoro, with a preview picture above the time line">
 
   <h2>From the click to the first picture</h2>
@@ -89,10 +89,11 @@
   </section>
 
   <h2 id="install">Install</h2>
-  <p>Press the Windows key, type PowerShell and open it. Paste this and press Enter. Windows does not warn you this way:</p>
+  <p>The easiest way is <a href="https://apps.microsoft.com/detail/9P6MRZ0BQDFL">Kinoro in the Microsoft Store</a>: press Get, and the Store keeps it up to date.</p>
+  <p>Without the Store: press the Windows key, type PowerShell and open it. Paste this and press Enter. Windows does not warn you this way:</p>
   <div class="command"><code>irm https://github.com/Malik-Zain-555/kinoro/releases/latest/download/install.ps1 | iex</code><button>Copy</button></div>
   <p>Or open <a href="https://github.com/Malik-Zain-555/kinoro/releases/latest/download/Kinoro.exe">Kinoro.exe</a> and press Install. It is not signed yet, so Windows may warn you. Choose More info, then Run anyway.</p>
-  <p class="muted">Either way it asks whether you want English subtitles too, a download of 730 MB. You can also get them later.</p>
+  <p class="muted">These two ways ask whether you want English subtitles too, a download of 730 MB. You can also get them later.</p>
 </main>
 <script>
   if (!/Windows/.test(navigator.userAgent)) document.getElementById("note").textContent = "Kinoro runs on computers with Windows 10 or 11";

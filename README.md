@@ -15,7 +15,9 @@ A fast video and music player for Windows, written in Rust. The companion of [Sw
 
 ## Install
 
-**[Open the download page](https://malik-zain-555.github.io/kinoro/)**, or get
+**[Get Kinoro from the Microsoft Store](https://apps.microsoft.com/detail/9P6MRZ0BQDFL)**. It is free, installs without a warning and stays up to date.
+
+Without the Store: [open the download page](https://malik-zain-555.github.io/kinoro/), or get
 [Kinoro.exe](https://github.com/Malik-Zain-555/kinoro/releases/latest/download/Kinoro.exe) for Windows 10 and 11, open it and
 press Install. Or in PowerShell, which also updates it later:
 
