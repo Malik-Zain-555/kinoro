@@ -43,6 +43,7 @@ pub enum Tab {
     Artists,
     Videos,
     Playlists,
+    Settings,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -134,7 +135,7 @@ pub struct App {
     /// Once per start is enough.
     got: bool,
     /// Only the installed player downloads by itself, not the file that is just being tried.
-    may_get: bool,
+    pub may_get: bool,
     /// In the middle of the installation, and since when: the question about subtitles.
     pub installing: Option<Instant>,
     /// The place the maker of subtitles knows about.

@@ -44,6 +44,9 @@ impl App {
         });
         egui::CentralPanel::default().frame(Frame::new().fill(GROUND).inner_margin(Margin::symmetric(20, 14))).show(ui, |ui| {
             self.notice(ui);
+            if self.tab == Tab::Settings {
+                return self.settings_page(ui);
+            }
             let items = self.lib.items();
             if items.is_empty() && self.tab != Tab::Playlists {
                 return self.welcome(ui);
@@ -56,6 +59,7 @@ impl App {
                 Tab::Artists => self.groups(ui, &items, |i| i.artist.clone(), "Unknown artist"),
                 Tab::Videos => self.videos(ui, &items),
                 Tab::Playlists => self.playlists(ui),
+                Tab::Settings => {}
             }
         });
     }
@@ -84,8 +88,13 @@ impl App {
         }
         ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
             let wide = vec2(ui.available_width(), 36.0);
-            let b = ui.add(egui::Button::new("Settings").min_size(wide));
-            menu(&b, |ui| self.settings_menu(ui));
+            let on = self.tab == Tab::Settings;
+            let b = egui::Button::new("Settings").min_size(wide);
+            let b = if on { b.fill(HOVER) } else { b };
+            if ui.add(b).clicked() {
+                (self.tab, self.group) = (Tab::Settings, None);
+                self.search.clear();
+            }
             if ui.add(egui::Button::new("Open a file").min_size(wide)).on_hover_text("Ctrl+O").clicked() {
                 self.choose_files();
             }
@@ -93,31 +102,6 @@ impl App {
                 ui.label(RichText::new("Looking through your folders").color(MUTED).size(13.0));
             }
         });
-    }
-
-    fn settings_menu(&mut self, ui: &mut Ui) {
-        ui.set_min_width(340.0);
-        self.folders(ui);
-        ui.separator();
-        if install::is_installed() && ui.button("Open videos and songs with Kinoro").on_hover_text("Opens the page of Windows where you choose").clicked() {
-            install::choose_default();
-        }
-        if net::counts() {
-            let mut on = self.settings.be_counted;
-            let help = "Once a day, counts your system on GitHub. Nothing that could tell who you are.";
-            if ui.checkbox(&mut on, "Be counted").on_hover_text(help).changed() {
-                self.change(|s| (s.be_counted, s.count_notice_seen) = (on, true));
-            }
-        }
-        if self.making.is_none() && self.getting.is_none() && speech::is_here() {
-            let help = "Frees 730 MB. The subtitles you have made stay.";
-            if ui.button("Remove what makes English subtitles").on_hover_text(help).clicked() {
-                speech::remove();
-                self.change(|s| s.speech = Some(false));
-                self.say("Removed");
-            }
-        }
-        ui.label(RichText::new(format!("Kinoro {}", env!("CARGO_PKG_VERSION"))).color(MUTED).size(13.0));
     }
 
     /// At most one thing to tell the user, above the library.
@@ -221,7 +205,7 @@ impl App {
         });
     }
 
-    fn folders(&mut self, ui: &mut Ui) {
+    pub fn folders(&mut self, ui: &mut Ui) {
         ui.label(RichText::new("Videos and songs in these folders are shown").color(MUTED));
         let mut out = None;
         for (i, f) in self.settings.folders.iter().enumerate() {
@@ -255,7 +239,7 @@ impl App {
             }
             ui.label(RichText::new("Drop a video or a song here").font(strong(24.0)));
             ui.add_space(4.0);
-            ui.label(RichText::new("Or choose the folders with your music and videos on the left.").color(MUTED));
+            ui.label(RichText::new("Or add the folders with your music and videos in Settings, at the bottom left.").color(MUTED));
             ui.add_space(14.0);
             if ui.add(egui::Button::new(RichText::new("Open a file").font(strong(16.0)).color(INK)).fill(ACCENT).min_size(vec2(150.0, 44.0))).clicked() {
                 self.choose_files();
@@ -586,7 +570,7 @@ impl App {
 }
 
 /// What Pro will add. Everything Kinoro does today stays free.
-const PRO: [&str; 6] = [
+pub const PRO: [&str; 6] = [
     "Make clips and GIFs from any video, quickly",
     "English subtitles for videos in any language",
     "An English voice for videos in other languages",

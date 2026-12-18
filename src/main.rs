@@ -13,7 +13,7 @@ mod system;
 // Each module keeps its short name, as `crate::player`, wherever its folder is.
 use collection::{library, queue, settings};
 use play::{dsp, ffmpeg, gpu, media, output, paint, pics, player};
-use screens::{fonts, watch, widgets};
+use screens::{fonts, home, watch, widgets};
 use subtitles::{keep, speech, subs};
 use system::{install, net, script, win};
 
