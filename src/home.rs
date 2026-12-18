@@ -586,12 +586,13 @@ impl App {
 }
 
 /// What Pro will add. Everything Kinoro does today stays free.
-const PRO: [&str; 5] = [
-    "Save the repeated part as a video or a GIF",
-    "A transcript: click a line to jump there",
-    "Search what is said in all your videos",
-    "Clearer voices, remembered per folder",
-    "Two subtitles at once",
+const PRO: [&str; 6] = [
+    "Make clips and GIFs from any video, quickly",
+    "English subtitles for videos in any language",
+    "An English voice for videos in other languages",
+    "Skip intros, outros and sponsors, marked on the time line",
+    "Sharper picture: low-res videos and anime made crisp live",
+    "A transcript, and search what is said in all your videos",
 ];
 
 fn pro_menu(ui: &mut Ui) {
