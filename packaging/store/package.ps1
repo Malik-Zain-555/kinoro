@@ -39,7 +39,7 @@ try {
     }
 
     # The same kinds of files the player itself knows.
-    $source = Get-Content -Raw src\player.rs
+    $source = Get-Content -Raw src\play\player.rs
     $kinds = {
         param($name)
         $list = [regex]::Match($source, "(?s)const ${name}: \[&str; \d+\]\s*=\s*\[(.*?)\]").Groups[1].Value
