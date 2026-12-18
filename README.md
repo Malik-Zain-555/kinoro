@@ -92,11 +92,13 @@ cargo test --workspace                 # needs ffmpeg
 ```
 
 ```
-src/media.rs    files: Media Foundation, and ffmpeg.rs for what it can't open
-src/player.rs   threads, time, seeking; dsp.rs speed and equalizer; output.rs the sound card
-src/paint.rs    Direct3D 11, with the shaders in paint.hlsl
-src/app.rs      what plays; watch.rs and home.rs the two screens; library.rs, queue.rs, subs.rs
-src/speech.rs   gets and runs speech/, the program that makes subtitles; keep.rs puts them into the video
+src/app.rs          what plays, keys, subtitles: the middle of everything
+src/play/          media.rs reads files (ffmpeg.rs for what Windows can't open); player.rs threads, time,
+                   seeking; dsp.rs speed and equalizer; output.rs the sound card; paint.rs Direct3D 11
+src/collection/    library.rs the user's files, queue.rs, settings.rs with playlists
+src/subtitles/     subs.rs reads them; speech.rs runs speech/, which makes them; keep.rs puts them into the video
+src/screens/       home.rs the library, watch.rs the video, widgets.rs and fonts.rs
+src/system/        win.rs, install.rs, net.rs, script.rs (test steps)
 packaging/  site/  stats/    installer, download page, counting users
 docs/           the design, and what comes next
 ```

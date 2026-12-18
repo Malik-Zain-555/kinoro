@@ -9,12 +9,12 @@ fn main() {
         core::{s, PCSTR},
         Win32::Graphics::Direct3D::Fxc::D3DCompile,
     };
-    println!("cargo:rerun-if-changed=src/paint.hlsl");
+    println!("cargo:rerun-if-changed=src/play/paint.hlsl");
     println!("cargo:rerun-if-changed=icon.ico");
     if std::path::Path::new("icon.ico").exists() {
         winresource::WindowsResource::new().set_icon("icon.ico").compile().expect("the Windows SDK adds the icon");
     }
-    let source = std::fs::read("src/paint.hlsl").expect("the shaders");
+    let source = std::fs::read("src/play/paint.hlsl").expect("the shaders");
     let to = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("set by cargo"));
     let optimize = 1 << 15;
     for (name, entry, kind) in [("vertex", s!("vertex"), s!("vs_4_0")), ("flat", s!("flat"), s!("ps_4_0")), ("video", s!("video"), s!("ps_4_0"))] {

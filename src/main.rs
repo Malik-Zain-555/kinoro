@@ -4,28 +4,18 @@
 compile_error!("Kinoro is for Windows");
 
 mod app;
-mod dsp;
-mod ffmpeg;
-mod fonts;
-mod gpu;
-mod home;
-mod install;
-mod keep;
-mod library;
-mod media;
-mod net;
-mod output;
-mod paint;
-mod pics;
-mod player;
-mod queue;
-mod script;
-mod settings;
-mod speech;
-mod subs;
-mod watch;
-mod widgets;
-mod win;
+mod collection;
+mod play;
+mod screens;
+mod subtitles;
+mod system;
+
+// Each module keeps its short name, as `crate::player`, wherever its folder is.
+use collection::{library, queue, settings};
+use play::{dsp, ffmpeg, gpu, media, output, paint, pics, player};
+use screens::{fonts, watch, widgets};
+use subtitles::{keep, speech, subs};
+use system::{install, net, script, win};
 
 use app::{App, Wish};
 use gpu::Gpu;
