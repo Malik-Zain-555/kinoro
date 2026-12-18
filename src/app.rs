@@ -518,7 +518,7 @@ impl App {
         self.asking = false;
         self.subtitles.push(being_made());
         self.choose_subtitle(Some(self.subtitles.len() - 1));
-        self.say("Making English subtitles. Keep Kinoro open until they are ready");
+        self.say("Making English subtitles. If you close Kinoro, it goes on from here next time");
     }
 
     /// Whether the subtitles are for the video that is open.
