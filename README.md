@@ -84,27 +84,6 @@ subtitles, it gets what makes them once from GitHub and Hugging Face. To show ho
 use it, it fetches a tiny file once a day, which counts your system and has no id. It tells you before the first time, and Settings can turn
 it off. See [stats](stats/README.md).
 
-## Build
-
-```
-cargo build --release --workspace      # target/release/Kinoro.exe and KinoroSpeech.exe
-cargo test --workspace                 # needs ffmpeg
-```
-
-```
-src/app.rs          what plays, keys, subtitles: the middle of everything
-src/play/          media.rs reads files (ffmpeg.rs for what Windows can't open); player.rs threads, time,
-                   seeking; dsp.rs speed and equalizer; output.rs the sound card; paint.rs Direct3D 11
-src/collection/    library.rs the user's files, queue.rs, settings.rs with playlists
-src/subtitles/     subs.rs reads them; speech.rs runs speech/, which makes them; keep.rs puts them into the video
-src/screens/       home.rs the library, watch.rs the video, widgets.rs and fonts.rs
-src/system/        win.rs, install.rs, net.rs, script.rs (test steps)
-packaging/  site/  stats/    installer, download page, counting users
-docs/           the design, and what comes next
-```
-
-Pushing a tag like `v0.1.0` makes GitHub build it, try the installer and publish a release.
-
 ## Known limits
 
 * Windows only. "N" editions need Microsoft's Media Feature Pack.
@@ -113,4 +92,5 @@ Pushing a tag like `v0.1.0` makes GitHub build it, try the installer and publish
 
 ## License
 
-MIT or Apache 2.0, as you like.
+Kinoro is free to use. Its versions up to 0.3.0 are open source, under MIT or Apache 2.0; their code is in this
+repo's history and tags. This repo now carries the download page, the downloads and the user numbers.

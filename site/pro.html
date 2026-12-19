@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinoro: Pro</title>
+<link rel="icon" href="icon.png">
+<style>
+  :root { --ground: #12131c; --card: #1f2231; --raised: #2b2f43; --text: #f1f2f8; --muted: #a2a8be; --ink: #22130a; --sun: #ffc04a; --ember: #ff7d5a; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 17px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 72px; }
+  header { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 22px; }
+  header img { width: 40px; height: 40px; }
+  header nav { margin-left: auto; font-size: 16px; font-weight: 400; display: flex; gap: 20px; }
+  h1 { font-size: clamp(38px, 7vw, 68px); line-height: 1.05; letter-spacing: -.025em; margin: 72px 0 16px; max-width: 14ch; text-wrap: balance; }
+  h2 { font-size: 26px; letter-spacing: -.01em; margin: 72px 0 16px; }
+  p { max-width: 62ch; margin: 0 0 16px; }
+  .muted, .muted a { color: var(--muted); }
+  a { color: var(--sun); text-underline-offset: 3px; }
+  .get { display: inline-block; margin: 16px 0 10px; padding: 16px 30px; border-radius: 14px; background: linear-gradient(105deg, var(--sun), var(--ember)); color: var(--ink); font-size: 20px; font-weight: 600; text-decoration: none; }
+  .get:hover { filter: brightness(1.07); }
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+  .window { display: block; width: 100%; height: auto; margin-top: 48px; border-radius: 14px; border: 1px solid var(--raised); }
+  .race { margin: 0 0 16px; }
+  .race div { display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: center; margin: 10px 0; }
+  .race b { display: block; height: 34px; line-height: 34px; padding-left: 12px; border-radius: 8px; background: var(--raised); white-space: nowrap; font-weight: 600; }
+  .race .us b { background: linear-gradient(105deg, var(--sun), var(--ember)); color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .two ul { margin: 0; padding-left: 20px; }
+  .two h3 { margin: 0 0 10px; font-size: 19px; }
+  .command { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 10px; padding: 6px 6px 6px 14px; margin: 0 0 12px; }
+  code { font: 14px/1.5 Consolas, ui-monospace, monospace; }
+  .command code { flex: 1; overflow-x: auto; white-space: nowrap; padding: 6px 0; }
+  button { font: inherit; font-size: 15px; color: var(--text); background: var(--raised); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  .numbers { display: flex; flex-wrap: wrap; gap: 20px 56px; margin: 0 0 20px; }
+  .numbers div { display: flex; flex-direction: column-reverse; }
+  .numbers dt { color: var(--muted); }
+  .numbers dd { margin: 0; font-size: 40px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .get[aria-disabled="true"] { cursor: default; }
+  .key { background: var(--card); border-radius: 14px; padding: 18px 20px; margin: 16px 0; max-width: 720px; }
+  .key p { margin: 0 0 10px; }
+  .key .command { background: var(--ground); margin: 0; }
+  .lost { display: flex; flex-wrap: wrap; gap: 8px; max-width: 720px; margin: 0 0 12px; }
+  .lost input { flex: 1; min-width: 240px; font: 15px/1.5 Consolas, ui-monospace, monospace; color: var(--text); background: var(--card); border: 1px solid var(--raised); border-radius: 8px; padding: 7px 12px; }
+  .said { color: var(--ember); }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } .race div { grid-template-columns: 1fr; gap: 4px; } h1 { margin-top: 48px; } }
+</style>
+<main>
+  <header><img src="icon.png" alt=""><a href="./" style="color:inherit;text-decoration:none">Kinoro</a><nav><a href="pro.html">Pro</a><a href="terms.html">Terms</a><a href="refunds.html">Refunds</a><a href="privacy.html">Privacy</a></nav></header>
+  <h1 style="font-size:44px">Kinoro Pro</h1>
+  <p>Kinoro stays free, with everything it does today. Pro adds tools for people who use it a lot. You pay once and keep it.</p>
+  <a class="get" id="buy" href="#" aria-disabled="true">Coming soon</a>
+  <p class="muted" id="price">6.99 USD, once. Prices in your currency and taxes are shown at checkout.</p>
+  <div class="key" id="key" hidden aria-live="polite">
+    <p id="key-said">Your key:</p>
+    <div class="command" id="key-box" hidden><code id="key-text"></code><button type="button" id="copy">Copy</button></div>
+    <p class="muted" id="key-how" hidden>Paste it into Kinoro: the Pro button at the top, or Settings. Paddle also emails you a receipt; keep it, it can bring the key back.</p>
+  </div>
+
+  <h2>What Pro adds</h2>
+  <ul>
+    <li><b>Clips and GIFs.</b> Mark a part of a video and save it as an MP4 or a GIF, with the subtitles in the picture if you like.</li>
+    <li><b>Sharper picture:</b> low-res videos and anime made crisp while they play, on your graphics chip. Two kinds: AMD FidelityFX Super Resolution 1 for films and everything else, Anime4K for drawn pictures. If your computer cannot keep up, it steps back by itself.</li>
+    <li><b>Skip intros, outros and sponsors,</b> marked on the time line, with a Skip button, or skipped by themselves. Intros and outros are found in the sound of the episodes in one folder, on your computer; sponsors of YouTube videos come from <a href="https://sponsor.ajay.app/">SponsorBlock</a>.</li>
+    <li><b>A transcript</b> beside the video, to read along and jump to any line, and a search for what is said in all your videos.</li>
+    <li><b>English subtitles for any language,</b> made on your computer like the English ones. Whisper finds the language and writes what is said in English, without the internet.</li>
+    <li><b>An English voice</b> for videos in other languages: the English lines said aloud, each in its time, with the sound of the video quieter under them. It can be saved into the video as a sound of its own.</li>
+  </ul>
+  <p class="muted">Both download what they need the first time you use them (about 830 MB for the subtitles, 64 MB for the voice), then work offline. Nothing you watch leaves your computer.</p>
+  <p class="muted">English from other languages uses <a href="https://github.com/openai/whisper">Whisper</a> by OpenAI (MIT); the voice is a <a href="https://github.com/rhasspy/piper">Piper</a> voice trained on recordings in the public domain (LJ Speech, LibriVox), with pronunciations from the <a href="http://www.speech.cs.cmu.edu/cgi-bin/cmudict">CMU Pronouncing Dictionary</a>.</p>
+  <p class="muted">The sharper picture uses <a href="https://github.com/GPUOpen-Effects/FidelityFX-FSR">AMD FidelityFX Super Resolution 1</a> and <a href="https://github.com/bloc97/Anime4K">Anime4K</a> by bloc97, both under the MIT licence.</p>
+
+  <h2>How it works</h2>
+  <p>The payment goes through Paddle, which sells Kinoro Pro for us and handles taxes and refunds. After paying you get a key. Paste it into Kinoro: the Pro button at the top, or Settings. Kinoro checks the key on your computer, without the internet, and never asks again.</p>
+  <p>One key is for you, on your own computers. Read the <a href="terms.html">terms</a> and the <a href="refunds.html">refunds</a>.</p>
+
+  <section id="lost" hidden>
+    <h2>Lost your key?</h2>
+    <p>Find the transaction id in Paddle's receipt email. It starts with <code>txn_</code>.</p>
+    <form class="lost" id="lost-form">
+      <label for="lost-id" hidden>Transaction id</label>
+      <input id="lost-id" placeholder="txn_..." autocomplete="off" spellcheck="false" required>
+      <button type="submit">Get my key</button>
+    </form>
+    <p class="said" id="lost-said" aria-live="polite"></p>
+  </section>
+</main>
+<script>
+  // ---- Shop settings: fill these in when Paddle and the key service are ready (docs/plans/m3-setup.md). ----
+  // Until all three are real and OPEN is true, the page shows "Coming soon" and loads nothing.
+  // OPEN stays false until Paddle has approved the website; then set it to true.
+  const OPEN = false;
+  const SHOP = {
+    token: "live_56112e21c44c88f22f42ac0735c", // Paddle client-side token: test_... (sandbox) or live_...
+    price: "pri_01ma6terjzwgbxmwrcztsx6npw", // the Kinoro Pro price (live): pri_...
+    service: "https://kinoro-keys.kinoro.workers.dev", // the key service (service/ folder)
+  };
+  // The same for Paddle's sandbox (test card, no real money). Used when the address ends in ?sandbox.
+  const SANDBOX = {
+    token: "PUT-SANDBOX-TOKEN-HERE",       // test_...
+    price: "PUT-SANDBOX-PRICE-ID-HERE",    // the sandbox Kinoro Pro price: pri_...
+    service: "PUT-SANDBOX-SERVICE-URL-HERE", // https://kinoro-keys-sandbox.kinoro.workers.dev
+  };
+  // ---- End of the shop settings. ----
+
+  const testing = new URLSearchParams(location.search).has("sandbox");
+  const shop = testing ? SANDBOX : SHOP;
+  const ready = (OPEN || testing) && /^(test|live)_/.test(shop.token) && /^pri_/.test(shop.price) && /^https:\/\//.test(shop.service);
+  const $ = (id) => document.getElementById(id);
+
+  // Asks the key service for the key of a purchase. Right after paying, Paddle may need a few seconds.
+  async function keyFor(transaction, tries = 1) {
+    for (let i = 0; ; i++) {
+      let answer;
+      try {
+        const r = await fetch(shop.service.replace(/\/$/, "") + "/key", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transaction }),
+        });
+        answer = await r.json();
+      } catch {
+        answer = { error: "The key service did not answer. Try again in a minute." };
+      }
+      if (answer.key || !answer.wait || i + 1 >= tries) return answer;
+      await new Promise((done) => setTimeout(done, 3000));
+    }
+  }
+
+  function showKey(answer, transaction) {
+    $("key").hidden = false;
+    if (answer.key) {
+      $("key-said").textContent = "Your key:";
+      $("key-text").textContent = answer.key;
+      $("key-box").hidden = $("key-how").hidden = false;
+    } else {
+      $("key-said").textContent = `${answer.wait ? "Paddle has not finished the payment yet." : answer.error} `
+        + `Use "Lost your key?" below with ${transaction}, or reply to Paddle's email.`;
+      $("key-box").hidden = $("key-how").hidden = true;
+    }
+    $("key").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  $("copy").addEventListener("click", async () => {
+    await navigator.clipboard.writeText($("key-text").textContent);
+    $("copy").textContent = "Copied";
+  });
+
+  if (testing) $("price").textContent = "Test mode: Paddle's sandbox. Pay with the card 4242 4242 4242 4242; no money moves.";
+
+  if (ready) {
+    const paddle = document.createElement("script");
+    paddle.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+    paddle.onload = () => {
+      if (shop.token.startsWith("test_")) Paddle.Environment.set("sandbox");
+      Paddle.Initialize({
+        token: shop.token,
+        checkout: { settings: { displayMode: "overlay", theme: "dark", locale: "en" } },
+        eventCallback: async (event) => {
+          if (event.name !== "checkout.completed") return;
+          const transaction = event.data.transaction_id;
+          const answer = await keyFor(transaction, 8);
+          Paddle.Checkout.close();
+          showKey(answer, transaction);
+        },
+      });
+      const buy = $("buy");
+      buy.textContent = "Buy Kinoro Pro";
+      buy.removeAttribute("aria-disabled");
+      buy.addEventListener("click", (e) => {
+        e.preventDefault();
+        Paddle.Checkout.open({ items: [{ priceId: shop.price, quantity: 1 }] });
+      });
+    };
+    document.head.append(paddle);
+
+    $("lost").hidden = false;
+    $("lost-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const transaction = $("lost-id").value.trim();
+      $("lost-said").textContent = "Looking...";
+      const answer = await keyFor(transaction);
+      if (answer.key) {
+        $("lost-said").textContent = "";
+        showKey(answer, transaction);
+      } else {
+        $("lost-said").textContent = answer.wait ? "Paddle has not finished this payment yet. Try again in a minute." : answer.error;
+      }
+    });
+  } else {
+    $("buy").addEventListener("click", (e) => e.preventDefault());
+  }
+</script>
+</html>

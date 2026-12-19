@@ -47,15 +47,20 @@
   <ul>
     <li><b>Counting users.</b> Once a day it fetches a tiny file from GitHub. GitHub counts how often that file was fetched, which shows how many people use Kinoro. Nothing about you, your computer or your files is sent, and there is no id. Kinoro tells you before the first time, and you can turn it off in Settings, "Be counted".</li>
     <li><b>English subtitles.</b> Only if you ask for them, it downloads once what it needs to make them, from Hugging Face and, outside of the Microsoft Store, from GitHub. The subtitles are made on your computer. Sound and video never leave it.</li>
+    <li><b>Skipping sponsors (Kinoro Pro).</b> For a video downloaded from YouTube whose id Kinoro can read (in its name, like <code>[dQw4w9WgXcQ]</code>, or in the link stored in the file), Kinoro asks the free <a href="https://sponsor.ajay.app/">SponsorBlock</a> list where its sponsor parts are. It does not send the id: it sends only the first four characters of a hash of it, SponsorBlock answers for every video that begins the same way, and Kinoro picks out its own on your computer. Asked at most once a day per video. Intros and outros of series are found on your computer, without the internet.</li>
     <li><b>Outside of the Microsoft Store</b> it also looks on GitHub for a new version once a day, and gets ffmpeg from there once if your computer does not have it.</li>
+    <li><b>Free Pro offers.</b> Once a day it reads a small file on this website (on GitHub) that says whether Kinoro Pro is free for everyone for a while. Nothing is sent, and everyone gets the same file.</li>
   </ul>
-  <p>As with every download, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a> and <a href="https://huggingface.co/privacy">Hugging Face</a> see your internet address. The maker of Kinoro does not get to see it.</p>
+  <p>As with every download, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>, <a href="https://huggingface.co/privacy">Hugging Face</a> and <a href="https://sponsor.ajay.app/">SponsorBlock</a> see your internet address. The maker of Kinoro does not get to see it.</p>
+
+  <h2>Kinoro Pro</h2>
+  <p>If you buy Kinoro Pro, you pay on Paddle's checkout. Paddle is the seller and handles your name, email and payment under <a href="https://www.paddle.com/legal/privacy">its privacy notice</a>. We see the order, not your card. Your key is checked inside Kinoro, without the internet.</p>
 
   <h2>What it keeps on your computer</h2>
   <p>Settings, playlists, the list of your videos and songs, and where you stopped watching. It is removed when you uninstall Kinoro. Your videos and songs stay.</p>
 
   <h2>Questions</h2>
-  <p>Ask at <a href="https://github.com/Malik-Zain-555/kinoro/issues">github.com/Malik-Zain-555/kinoro/issues</a>. The whole source code is there too.</p>
-  <p class="muted">December 14, 2026</p>
+  <p>Ask at <a href="https://github.com/Malik-Zain-555/kinoro/issues">github.com/Malik-Zain-555/kinoro/issues</a>.</p>
+  <p class="muted">December 19, 2026</p>
 </main>
 </html>
