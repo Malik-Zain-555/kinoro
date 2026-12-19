@@ -40,6 +40,7 @@
   .key { background: var(--card); border-radius: 14px; padding: 18px 20px; margin: 16px 0; max-width: 720px; }
   .key p { margin: 0 0 10px; }
   .key .command { background: var(--ground); margin: 0; }
+  .key .command code { white-space: normal; word-break: break-all; overflow: visible; }
   .lost { display: flex; flex-wrap: wrap; gap: 8px; max-width: 720px; margin: 0 0 12px; }
   .lost input { flex: 1; min-width: 240px; font: 15px/1.5 Consolas, ui-monospace, monospace; color: var(--text); background: var(--card); border: 1px solid var(--raised); border-radius: 8px; padding: 7px 12px; }
   .said { color: var(--ember); }
@@ -98,9 +99,9 @@
   };
   // The same for Paddle's sandbox (test card, no real money). Used when the address ends in ?sandbox.
   const SANDBOX = {
-    token: "PUT-SANDBOX-TOKEN-HERE",       // test_...
-    price: "PUT-SANDBOX-PRICE-ID-HERE",    // the sandbox Kinoro Pro price: pri_...
-    service: "PUT-SANDBOX-SERVICE-URL-HERE", // https://kinoro-keys-sandbox.kinoro.workers.dev
+    token: "test_73e9499acfa6d9908f4ffa1ae80", // test_...
+    price: "pri_01ma7fhzgezqxjf6cb7m65cx8w", // the sandbox Kinoro Pro price: pri_...
+    service: "https://kinoro-keys-sandbox.kinoro.workers.dev", // the test copy of the key service
   };
   // ---- End of the shop settings. ----
 
